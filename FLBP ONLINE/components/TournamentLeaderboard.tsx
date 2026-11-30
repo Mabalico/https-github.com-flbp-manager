@@ -10,6 +10,7 @@ import { deriveYoBFromBirthDate, pickPlayerIdentityValue } from '../services/pla
 import { PlayerTitleBadge } from './PlayerTitleBadge';
 import { isEmbeddedNativeShell } from '../services/nativeShell';
 import { PublicPlayerDetail } from './PublicPlayerDetail';
+import { MobileRankingView, useMobileRankingView } from './MobileRankingView';
 import { hasCountedPlayerStats } from '../services/matchUtils';
 
 type TournamentLeaderboardVariant = 'sidebar' | 'page';
@@ -89,6 +90,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
     integrations = [],
 }) => {
     const { t } = useTranslation();
+    const mobileRanking = useMobileRankingView();
     const nativeShell = isEmbeddedNativeShell();
     const listId = useId();
     const [isExpanded, setIsExpanded] = useState(false);
@@ -354,81 +356,32 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                                     <option value="winRate">{t('standings_wins')} %</option>
                                 </select>
                             </div>
+                            <MobileRankingView {...mobileRanking} />
                         </div>
                     </div>
 
-                    <div className="hidden">
+                    <ul className={`divide-y divide-slate-200 sm:hidden ${mobileRanking.view === 'all' ? 'hidden' : ''}`}>
                         {displayStats.map((player, index) => (
-                            <button
-                                key={player.id}
-                                type="button"
-                                onClick={() => {
-                                    if (publicState) setSelectedPlayer(player);
-                                }}
-                                disabled={!publicState}
-                                className={`w-full rounded-[22px] border border-slate-200 bg-white p-4 text-left shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-beer-500 focus-visible:ring-offset-2 ${publicState ? 'hover:border-beer-200 hover:shadow-md' : ''}`}
-                                aria-label={publicState ? `Apri dati giocatore ${player.name}` : undefined}
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-2">
-                                            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-slate-950 text-xs font-black text-white">
-                                                {rankIndex(index) < 3 ? (
-                                                    rankIndex(index) === 0 ? <Trophy className="h-4 w-4 text-yellow-400" /> :
-                                                    rankIndex(index) === 1 ? <Medal className="h-4 w-4 text-slate-300" /> :
-                                                    <Medal className="h-4 w-4 text-orange-300" />
-                                                ) : (
-                                                    rankIndex(index) + 1
-                                                )}
-                                            </span>
-                                            <div className="min-w-0">
-                                                <div className="truncate text-base font-black uppercase tracking-tight text-slate-950">{player.name}</div>
-                                                <div className="mt-0.5 truncate text-[11px] font-bold uppercase tracking-wide text-slate-500">{player.teamName}</div>
-                                            </div>
-                                        </div>
-                                        <div className="mt-2 flex flex-wrap gap-1">{getPlayerIcons(player)}</div>
-                                    </div>
-                                    <div className="shrink-0 rounded-2xl bg-slate-50 px-3 py-2 text-right">
-                                        <div className="text-[10px] font-black uppercase text-slate-500">{t('games')}</div>
-                                        <div className="text-xl font-black text-slate-950">{player.gamesPlayed}</div>
-                                    </div>
-                                </div>
-
-                                <div className="mt-4 grid grid-cols-3 gap-2">
-                                    <div className="rounded-2xl bg-beer-50 px-3 py-2">
-                                        <div className="text-[10px] font-black uppercase text-beer-700">{t('points')}</div>
-                                        <div className="text-lg font-black text-slate-950">{player.points}</div>
-                                    </div>
-                                    <div className="rounded-2xl bg-sky-50 px-3 py-2">
-                                        <div className="text-[10px] font-black uppercase text-sky-700">{t('soffi')}</div>
-                                        <div className="text-lg font-black text-slate-950">{player.soffi}</div>
-                                    </div>
-                                    <div className="rounded-2xl bg-emerald-50 px-3 py-2">
-                                        <div className="text-[10px] font-black uppercase text-emerald-700">{t('standings_wins_short')}%</div>
-                                        <div className="text-lg font-black text-slate-950">{formatWinRate(player)}</div>
-                                    </div>
-                                </div>
-                                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] font-black uppercase tracking-wide text-slate-500">
-                                    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">{t('avg_points')}: <span className="text-slate-900">{player.avgPoints}</span></div>
-                                    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">{t('avg_soffi')}: <span className="text-slate-900">{player.avgSoffi}</span></div>
-                                </div>
-                            </button>
+                            <li key={player.id}>
+                                <button type="button" disabled={!publicState} onClick={() => setSelectedPlayer(player)}
+                                    className="flex min-h-[58px] w-full items-center gap-2 px-3 py-2 text-start hover:bg-blue-50 focus-visible:outline-blue-600">
+                                    <span className="w-6 shrink-0 text-center font-black tabular-nums text-slate-600">{rankIndex(index) + 1}</span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block break-words text-sm font-black text-slate-950">{player.name}</span>
+                                        <span className="block text-xs text-slate-600">{player.teamName}</span>
+                                        {getPlayerIcons(player)}
+                                    </span>
+                                    <span className="shrink-0 text-end text-lg font-black tabular-nums text-slate-950">
+                                        {sortField === 'winRate' ? formatWinRate(player) : getSortValue(player, sortField)}
+                                    </span>
+                                </button>
+                            </li>
                         ))}
-                        {displayStats.length === 0 && (
-                            <div className="rounded-[22px] border border-slate-200 bg-white px-4 py-10 text-center">
-                                <div className="mx-auto flex max-w-sm flex-col items-center gap-2 text-slate-500">
-                                    <Medal className="h-8 w-8 text-slate-300" />
-                                    <div className="text-sm font-black text-slate-700">{t('no_players_found')}</div>
-                                    <div className="text-xs font-medium text-slate-500">
-                                        {t('reload_page_or_check_connection')}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                        {displayStats.length === 0 && <li className="p-5 text-center text-sm text-slate-600">{t('no_players_found')}</li>}
+                    </ul>
 
-                    <div className={pageTableScrollClass}>
-                        <table className="w-full min-w-[900px] text-left text-[13px] sm:min-w-[1020px] sm:text-sm">
+                    <div className={`${pageTableScrollClass} sm:block ${mobileRanking.view === 'single' ? 'hidden' : ''}`}>
+                        <table className="flbp-ranking-table w-full min-w-[900px] text-left text-[13px] sm:min-w-[1020px] sm:text-sm">
                             <thead className="bg-white text-[11px] font-black uppercase tracking-wide text-slate-500">
                                 <tr>
                                     <th className={`px-4 py-3 text-center ${stickyTh}`}>{t('rank')}</th>

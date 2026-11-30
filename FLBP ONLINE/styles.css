@@ -85,3 +85,34 @@ html.flbp-android-webview .flbp-backdrop-blur {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+@media (width < 640px) {
+  .flbp-ranking-table {
+    table-layout: fixed;
+    --rank-width: 3.25rem;
+  }
+  .flbp-ranking-table :is(td, th):nth-child(-n+2) {
+    position: sticky;
+    z-index: 1;
+    background: white;
+    padding-inline: .5rem;
+    overflow-wrap: anywhere;
+  }
+  .flbp-ranking-table :is(td, th):first-child {
+    inset-inline-start: 0;
+    width: var(--rank-width);
+  }
+  .flbp-ranking-table :is(td, th):nth-child(2) {
+    inset-inline-start: var(--rank-width);
+    width: 7.5rem;
+    border-inline-end: 1px solid #e2e8f0;
+  }
+  .flbp-ranking-table thead th:nth-child(-n+2) {
+    z-index: 11;
+    background: #f8fafc;
+  }
+  .flbp-ranking-table thead th:first-child {
+    font-size: .65rem;
+    letter-spacing: normal;
+  }
+}
