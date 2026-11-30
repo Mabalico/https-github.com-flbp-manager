@@ -1,9 +1,9 @@
 import React from 'react';
 import { ArrowDown, ArrowUpDown, Loader2, Search, Shield, Users, X } from 'lucide-react';
 import { useTranslation } from '../../App';
-import { fantaRealPlayerKey, fetchFantaPlayerStandings, fetchUserFantaTeam, invalidateFantaConfigCache } from '../../services/fantabeerpong/fantaSupabaseService';
+import { fantaRealPlayerKey, fetchFantaPlayerStandings, fetchFantaStandings, fetchUserFantaTeam, invalidateFantaConfigCache } from '../../services/fantabeerpong/fantaSupabaseService';
 import { FANTA_APP_CHANGE_EVENT, readPlayerPresenceSnapshot } from '../../services/playerAppService';
-import type { FantaPlayersStandingsRow } from '../../services/fantabeerpong/types';
+import type { FantaGeneralStandingsRow, FantaPlayersStandingsRow } from '../../services/fantabeerpong/types';
 import { panelClass } from './_shared';
 
 interface Props {
@@ -27,6 +27,7 @@ const sortCopy = <T,>(items: readonly T[], compareFn: (left: T, right: T) => num
 export const FantaPlayersStandingsSection: React.FC<Props> = ({ onOpenMyTeam, onOpenStandings, onOpenPlayerDetail }) => {
   const { t } = useTranslation();
   const [rows, setRows] = React.useState<FantaPlayersStandingsRow[]>([]);
+  const [teamRows, setTeamRows] = React.useState<Pick<FantaGeneralStandingsRow, 'id' | 'teamName' | 'totalPoints'>[] | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [onlyLive, setOnlyLive] = React.useState(false);
@@ -54,6 +55,21 @@ export const FantaPlayersStandingsSection: React.FC<Props> = ({ onOpenMyTeam, on
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    fetchFantaStandings()
+      .then((standings) => {
+        if (!cancelled) setTeamRows(standings.map((row) => ({
+          id: row.team_id, teamName: row.team_name, totalPoints: row.total_points ?? 0,
+        })));
+      })
+      .catch((error) => {
+        console.warn('Classifica squadre Fanta non disponibile', error);
+        if (!cancelled) setTeamRows([]);
+      });
+    return () => { cancelled = true; };
+  }, [reloadKey]);
 
   React.useEffect(() => {
     // A failed read must end the spinner, and an older reload must not overwrite a newer one.
@@ -267,6 +283,31 @@ export const FantaPlayersStandingsSection: React.FC<Props> = ({ onOpenMyTeam, on
           </table>
         </div>
       </div>
+      <section className={panelClass} aria-labelledby="fanta-team-standings">
+        <h2 id="fanta-team-standings" className="text-xl font-black tracking-tight text-slate-950">{t('fanta_standings_title')}</h2>
+        {teamRows?.length ? (
+          <table aria-labelledby="fanta-team-standings" className="mt-4 w-full text-left text-sm">
+            <thead className="border-b border-slate-200 text-xs font-black uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" className="w-12 py-2">{t('fanta_standings_rank')}</th>
+                <th scope="col" className="px-2 py-2">{t('fanta_standings_team')}</th>
+                <th scope="col" className="py-2 text-right">{t('fanta_standings_points')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {teamRows.map((team, index) => (
+                <tr key={team.id}>
+                  <td className="py-3 font-bold tabular-nums text-slate-500">#{index + 1}</td>
+                  <th scope="row" className="px-2 py-3 font-bold text-slate-950 [overflow-wrap:anywhere]">{team.teamName}</th>
+                  <td className="py-3 text-right font-black tabular-nums text-slate-950">{team.totalPoints}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="mt-4 text-sm font-semibold text-slate-500">{t(teamRows ? 'no_data_available' : 'fanta_standings_syncing')}</p>
+        )}
+      </section>
     </div>
   );
 };

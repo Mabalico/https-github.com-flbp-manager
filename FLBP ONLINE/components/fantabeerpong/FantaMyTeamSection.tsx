@@ -163,7 +163,7 @@ export const FantaMyTeamSection: React.FC<Props> = ({ onOpenStandings, onOpenPla
             teamsToFollow,
             constraints: [
               { id: 'players', label: tWithVars('fanta_players_count', { count: 4 }), satisfied: players.length === 4, helper: tWithVars('fanta_players_count', { count: players.length }) },
-              { id: 'captain', label: t('fanta_assign_roles'), satisfied: players.filter(p => p.role === 'captain').length === 1, helper: players.find(p => p.role === 'captain')?.playerName || t('fanta_role_captain') },
+              { id: 'captain', label: t('fanta_role_captain'), satisfied: players.filter(p => p.role === 'captain').length === 1, helper: players.find(p => p.role === 'captain')?.playerName || t('fanta_role_captain') },
               { id: 'defenders', label: t('fanta_defenders'), satisfied: players.filter(p => p.role === 'defender').length === 2, helper: tWithVars('fanta_players_count', { count: players.filter(p => p.role === 'defender').length }) },
             ],
             notes: [t('fanta_sync_note')]
