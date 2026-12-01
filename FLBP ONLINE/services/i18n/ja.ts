@@ -2232,6 +2232,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_roster": "ピンク",
   "fanta_choose_4_players": "トーナメントから 4 人の本物のプレイヤーを選択します。",
   "fanta_roles": "役割",
+  "fanta_choose_role_hint": "選手名の下にある役割をタップして割り当てます。",
   "fanta_assign_roles": "キャプテンとディフェンダーの役割を割り当てます。",
   "fanta_market_locked": "市場はブロックされています",
   "fanta_loading_overview": "概要の準備中...",

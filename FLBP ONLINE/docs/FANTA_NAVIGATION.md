@@ -19,6 +19,10 @@ Il pulsante apre l’accesso dell’Area Giocatore. Chi ha già effettuato l’a
 o modificare la propria squadra. Se esce dall’account durante la selezione, la rosa si chiude.
 Le classifiche, il regolamento e lo storico sono consultabili anche da ospite.
 
+Nella rosa provvisoria, il segno più indica i pulsanti con cui assegnare un ruolo.
+Il ruolo scelto mostra una spunta su fondo ambra per il capitano o blu per il difensore.
+I contatori del riepilogo indicano quanti dei tre incarichi sono stati assegnati.
+
 ## Guardie delle bozze
 
 App usa `requestDraftNavigation` prima di cambiare vista. Il preload termina

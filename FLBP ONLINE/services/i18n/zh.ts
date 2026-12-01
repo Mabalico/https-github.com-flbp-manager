@@ -2232,6 +2232,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_roster": "粉色",
   "fanta_choose_4_players": "从锦标赛中选择 4 名真实玩家。",
   "fanta_roles": "角色",
+  "fanta_choose_role_hint": "点击球员姓名下方的角色即可分配。",
   "fanta_assign_roles": "分配队长和后卫的角色。",
   "fanta_market_locked": "市场受阻",
   "fanta_loading_overview": "概述准备...",

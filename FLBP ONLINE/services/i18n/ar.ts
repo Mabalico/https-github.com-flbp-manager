@@ -2232,6 +2232,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_roster": "وردي",
   "fanta_choose_4_players": "اختر 4 لاعبين حقيقيين من البطولة.",
   "fanta_roles": "الأدوار",
+  "fanta_choose_role_hint": "اضغط على الدور أسفل اسم اللاعب لتعيينه له.",
   "fanta_assign_roles": "تعيين أدوار الكابتن والمدافع.",
   "fanta_market_locked": "السوق محظور",
   "fanta_loading_overview": "نظرة عامة على التحضير...",

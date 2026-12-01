@@ -2232,6 +2232,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_roster": "Rosa",
   "fanta_choose_4_players": "Wählen Sie 4 echte Spieler aus dem Turnier.",
   "fanta_roles": "Rollen",
+  "fanta_choose_role_hint": "Tippe auf eine Rolle unter dem Spielernamen, um sie zuzuweisen.",
   "fanta_assign_roles": "Weisen Sie die Rollen des Kapitäns und des Verteidigers zu.",
   "fanta_market_locked": "Markt blockiert",
   "fanta_loading_overview": "Übersicht Vorbereitung...",

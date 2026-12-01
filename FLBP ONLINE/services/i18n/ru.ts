@@ -2232,6 +2232,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_roster": "Розовый",
   "fanta_choose_4_players": "Выберите 4 реальных игроков из турнира.",
   "fanta_roles": "Роли",
+  "fanta_choose_role_hint": "Нажмите на роль под именем игрока, чтобы назначить её.",
   "fanta_assign_roles": "Распределите роли капитана и защитника.",
   "fanta_market_locked": "Рынок заблокирован",
   "fanta_loading_overview": "Обзор подготовки...",

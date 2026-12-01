@@ -2232,6 +2232,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_roster": "Pembe",
   "fanta_choose_4_players": "Turnuvadan 4 gerçek oyuncu seçin.",
   "fanta_roles": "Roller",
+  "fanta_choose_role_hint": "Bir rol atamak için oyuncunun adının altındaki role dokunun.",
   "fanta_assign_roles": "Kaptan ve Savunmacının rollerini atayın.",
   "fanta_market_locked": "Pazar Engellendi",
   "fanta_loading_overview": "Genel bakış hazırlığı...",

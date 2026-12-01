@@ -40,3 +40,7 @@ Coppa Prisma, interfaccia italiana e dati di prova. Ogni PNG ritrae l’intera p
 | Edizione senza squadre Fanta | [Apri](squadre-senza-iscritti-375.png) | [Apri](squadre-senza-iscritti-390.png) | [Apri](squadre-senza-iscritti-1440.png) |
 | Builder subito dopo il tocco sul nome | [Apri](creazione-tocco-nome-375.png) | [Apri](creazione-tocco-nome-390.png) | [Apri](creazione-tocco-nome-1440.png) |
 | Dettaglio comparso all’uscita dal builder | [Apri](creazione-dettaglio-ritardato-375.png) | [Apri](creazione-dettaglio-ritardato-390.png) | [Apri](creazione-dettaglio-ritardato-1440.png) |
+
+## Aggiornamento dei pulsanti ruolo
+
+Il dettaglio a 375 px mostra tre casi della rosa provvisoria: capitano assegnato, difensore assegnato e giocatore ancora senza ruolo. [Apri l’anteprima](rosa-pulsanti-ruolo-375.png)
