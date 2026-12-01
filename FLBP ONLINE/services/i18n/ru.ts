@@ -2274,7 +2274,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_quick_help_overview": "Краткий обзор справки",
   "fanta_login_required_title": "Требуется вход",
   "fanta_login_required_desc": "Вы должны войти в свою учетную запись игрока, чтобы создать или просмотреть свою команду Fanta.",
-  "fanta_access_now": "Войдите сейчас",
+  "fanta_access_now": "Войдите в свой аккаунт",
   "fanta_no_team_found": "Команды не найдены",
   "fanta_no_team_found_desc": "Вы еще не создали команду для этого живого выпуска. Присоединяйтесь сейчас!",
   "fanta_points_breakdown": "Распределение командных результатов",

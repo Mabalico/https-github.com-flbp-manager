@@ -2274,7 +2274,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_quick_help_overview": "クイックヘルプの概要",
   "fanta_login_required_title": "ログインが必要です",
   "fanta_login_required_desc": "Fanta チームを作成または表示するには、プレーヤー アカウントでログインする必要があります。",
-  "fanta_access_now": "今すぐサインイン",
+  "fanta_access_now": "アカウントにログイン",
   "fanta_no_team_found": "チームが見つかりませんでした",
   "fanta_no_team_found_desc": "このライブ エディション用のチームをまだ作成していません。今すぐ参加してください！",
   "fanta_points_breakdown": "チームスコアの内訳",

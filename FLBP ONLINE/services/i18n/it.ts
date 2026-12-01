@@ -2564,7 +2564,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_quick_help_overview": "Help rapido panoramica",
   "fanta_login_required_title": "Accesso richiesto",
   "fanta_login_required_desc": "Devi essere loggato con il tuo account giocatore per creare o visualizzare la tua squadra Fanta.",
-  "fanta_access_now": "Accedi ora",
+  "fanta_access_now": "Accedi al tuo account",
   "fanta_no_team_found": "Nessuna squadra trovata",
   "fanta_no_team_found_desc": "Non hai ancora creato una squadra per questa edizione live. Partecipa ora!",
   "fanta_points_breakdown": "Breakdown Punteggi Squadra",

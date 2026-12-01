@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from '../../App';
 import { AlertCircle, ArrowRight, CheckCircle2, Shield, Star, Users, Wind, Target, Zap, Trophy, History, Loader2, LogIn } from 'lucide-react';
 import { fantaRealPlayerKey, fetchFantaStandings, fetchFantaTeamDetail, fetchUserFantaTeam, invalidateFantaConfigCache } from '../../services/fantabeerpong/fantaSupabaseService';
-import { FANTA_APP_CHANGE_EVENT, PLAYER_APP_CHANGE_EVENT, readPlayerPresenceSnapshot } from '../../services/playerAppService';
+import { FANTA_APP_CHANGE_EVENT, PLAYER_APP_CHANGE_EVENT } from '../../services/playerAppService';
 import { loadState } from '../../services/storageService';
 import { getPlayerKeyLabel } from '../../services/playerIdentity';
 import type { FantaMyTeamPlayer, FantaRosterRole, FantaMyTeam } from '../../services/fantabeerpong/types';
@@ -10,6 +10,8 @@ import { FantaQuickHelp } from './FantaQuickHelp';
 import { MetricCard, panelClass } from './_shared';
 
 interface Props {
+  accountId?: string;
+  onSignIn: () => void;
   onOpenStandings: () => void;
   onOpenPlayers: () => void;
   onOpenRules: () => void;
@@ -17,7 +19,7 @@ interface Props {
   onOpenTeamBuilder?: () => void;
 }
 
-export const FantaMyTeamSection: React.FC<Props> = ({ onOpenStandings, onOpenPlayers, onOpenRules, onOpenPlayerDetail, onOpenTeamBuilder }) => {
+export const FantaMyTeamSection: React.FC<Props> = ({ accountId, onSignIn, onOpenStandings, onOpenPlayers, onOpenRules, onOpenPlayerDetail, onOpenTeamBuilder }) => {
   const { t } = useTranslation();
   const tWithVars = (key: string, values: Record<string, string | number>) =>
     Object.entries(values).reduce(
@@ -36,13 +38,11 @@ export const FantaMyTeamSection: React.FC<Props> = ({ onOpenStandings, onOpenPla
   const statusLabel = (status: FantaMyTeamPlayer['status']) => status === 'eliminated' ? t('fanta_status_eliminated') : t('fanta_status_live');
   const [data, setData] = React.useState<FantaMyTeam | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [session, setSession] = React.useState(readPlayerPresenceSnapshot());
   const [refreshKey, setRefreshKey] = React.useState(0);
 
   React.useEffect(() => {
     const refresh = () => {
       invalidateFantaConfigCache();
-      setSession(readPlayerPresenceSnapshot());
       setRefreshKey((current) => current + 1);
     };
     const refreshWhenVisible = () => {
@@ -67,14 +67,14 @@ export const FantaMyTeamSection: React.FC<Props> = ({ onOpenStandings, onOpenPla
   React.useEffect(() => {
     let cancelled = false;
     async function load() {
-      if (!session?.accountId) {
+      if (!accountId) {
         setData(null);
         setLoading(false);
         return;
       }
       setLoading(true);
       try {
-        const result = await fetchUserFantaTeam(session.accountId);
+        const result = await fetchUserFantaTeam(accountId);
         if (cancelled) return;
         if (!result) {
           setData(null);
@@ -175,9 +175,9 @@ export const FantaMyTeamSection: React.FC<Props> = ({ onOpenStandings, onOpenPla
     }
     load();
     return () => { cancelled = true; };
-  }, [session?.accountId, refreshKey]);
+  }, [accountId, refreshKey]);
 
-  if (loading) {
+  if (accountId && loading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <Loader2 className="h-10 w-10 animate-spin text-beer-500" />
@@ -186,7 +186,7 @@ export const FantaMyTeamSection: React.FC<Props> = ({ onOpenStandings, onOpenPla
     );
   }
 
-  if (!session) {
+  if (!accountId) {
     return (
       <div className="flex flex-col items-center justify-center py-20 bg-white rounded-[40px] border border-slate-200 border-dashed text-center px-6">
         <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center mb-6">
@@ -194,7 +194,7 @@ export const FantaMyTeamSection: React.FC<Props> = ({ onOpenStandings, onOpenPla
         </div>
         <h3 className="text-2xl font-black text-slate-900">{t('fanta_login_required_title')}</h3>
         <p className="mt-2 text-slate-600 max-w-sm font-semibold">{t('fanta_login_required_desc')}</p>
-        <button type="button" onClick={() => (window as any).flbpOpenPlayerArea?.()} className="mt-6 inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-8 py-4 text-sm font-black uppercase tracking-widest text-white shadow-xl transition hover:bg-slate-800">{t('fanta_access_now')}</button>
+        <button type="button" onClick={onSignIn} className="mt-6 inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-8 py-4 text-sm font-black uppercase tracking-widest text-white shadow-xl transition hover:bg-slate-800">{t('fanta_access_now')}</button>
       </div>
     );
   }

@@ -10,7 +10,7 @@ export const PLAYER_PRESENCE_KEY = 'flbp_player_presence_v1';
 export const emitFantaAppChange = () => window.dispatchEvent(new Event(FANTA_APP_CHANGE_EVENT));
 export const invalidateFantaConfigCache = () => {};
 const params = new URLSearchParams(location.search);
-const account = { accountId: 'prisma-user', mode: 'live' };
+const account = { accountId: 'prisma-user', mode: 'live' } as const;
 export const readPlayerPresenceSnapshot = () => params.has('guest') ? null : account;
 
 type Phase = 'pre' | 'groups' | 'bracket' | 'awards' | 'archive';

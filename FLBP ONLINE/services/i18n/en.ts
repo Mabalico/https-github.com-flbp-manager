@@ -2564,7 +2564,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_quick_help_overview": "Quick Overview Help",
   "fanta_login_required_title": "Login Required",
   "fanta_login_required_desc": "Log in with your player account to create or view your Fanta team.",
-  "fanta_access_now": "Access Now",
+  "fanta_access_now": "Sign in to your account",
   "fanta_no_team_found": "No Team Found",
   "fanta_no_team_found_desc": "You haven't created a team for this live edition yet. Participate now!",
   "fanta_points_breakdown": "Team Points Breakdown",

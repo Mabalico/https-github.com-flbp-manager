@@ -2274,7 +2274,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_quick_help_overview": "نظرة عامة على المساعدة السريعة",
   "fanta_login_required_title": "تسجيل الدخول مطلوب",
   "fanta_login_required_desc": "يجب عليك تسجيل الدخول باستخدام حساب اللاعب الخاص بك لإنشاء فريق Fanta أو عرضه.",
-  "fanta_access_now": "قم بتسجيل الدخول الآن",
+  "fanta_access_now": "سجّل الدخول إلى حسابك",
   "fanta_no_team_found": "لم يتم العثور على فرق",
   "fanta_no_team_found_desc": "لم تقم بعد بإنشاء فريق لهذه النسخة المباشرة. انضم الآن!",
   "fanta_points_breakdown": "انهيار عشرات الفريق",

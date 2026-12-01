@@ -4,7 +4,7 @@ import { useTranslation } from '../App';
 import { PublicBrandStack } from './PublicBrandStack';
 import type { FantaConfig, FantaShellSectionKey } from '../services/fantabeerpong/types';
 import { fetchFantaConfig, fetchPendingFantaRosterChangeNotices, invalidateFantaConfigCache, markFantaRosterChangeNoticesSeen } from '../services/fantabeerpong/fantaSupabaseService';
-import { FANTA_APP_CHANGE_EVENT, PLAYER_APP_CHANGE_EVENT, readPlayerPresenceSnapshot } from '../services/playerAppService';
+import { FANTA_APP_CHANGE_EVENT, PLAYER_APP_CHANGE_EVENT, type PlayerPresenceSnapshot } from '../services/playerAppService';
 import { FANTA_SHELL_SECTIONS } from './fantabeerpong/fantaShellSections';
 import { FantaOverviewSection } from './fantabeerpong/FantaOverviewSection';
 import { FantaMyTeamSection } from './fantabeerpong/FantaMyTeamSection';
@@ -19,9 +19,13 @@ import { FantaTeamBuilder } from './fantabeerpong/FantaTeamBuilder';
 import { panelClass } from './fantabeerpong/_shared';
 import type { FantaRosterChangeNotice } from '../services/fantabeerpong/types';
 
-interface Props { onBack: () => void; }
+interface Props {
+  playerSession: Pick<PlayerPresenceSnapshot, 'accountId' | 'mode'> | null;
+  onSignIn: () => void;
+  onBack: () => void;
+}
 
-export const FantaBeerpong: React.FC<Props> = ({ onBack }) => {
+export const FantaBeerpong: React.FC<Props> = ({ playerSession, onSignIn, onBack }) => {
   const { t } = useTranslation();
   const [activeSection, setActiveSection] = React.useState<FantaShellSectionKey>('overview');
   const [selectedFantasyTeamId, setSelectedFantasyTeamId] = React.useState<string | null>(null);
@@ -33,11 +37,17 @@ export const FantaBeerpong: React.FC<Props> = ({ onBack }) => {
   const [preTournamentInfoOpen, setPreTournamentInfoOpen] = React.useState(false);
   const [rosterChangeNotices, setRosterChangeNotices] = React.useState<FantaRosterChangeNotice[]>([]);
 
+  const accountId = playerSession?.accountId;
+  const openTeamBuilder = accountId ? () => setTeamBuilderOpen(true) : onSignIn;
   const openPlayerDetail = (playerId: string) => setSelectedFantasyPlayerId(playerId);
   const shellResultsOnly = Boolean(shellConfig?.activeTournamentResultsOnly);
   const shellPreTournament = Boolean(shellConfig?.isPreTournament);
   const shellFantaDisabled = shellConfig?.fantaEnabled === false || shellConfig?.lockReason === 'fanta_disabled';
   const shellTournamentArchived = shellConfig?.lockReason === 'tournament_archived';
+
+  React.useEffect(() => {
+    if (!accountId) setTeamBuilderOpen(false);
+  }, [accountId]);
 
   React.useEffect(() => {
     let active = true;
@@ -107,8 +117,7 @@ export const FantaBeerpong: React.FC<Props> = ({ onBack }) => {
   React.useEffect(() => {
     let active = true;
     const loadNotices = async () => {
-      const session = readPlayerPresenceSnapshot();
-      if (!session?.accountId) {
+      if (!accountId) {
         if (active) setRosterChangeNotices([]);
         return;
       }
@@ -139,7 +148,7 @@ export const FantaBeerpong: React.FC<Props> = ({ onBack }) => {
       window.removeEventListener('focus', loadNotices);
       document.removeEventListener('visibilitychange', loadWhenVisible);
     };
-  }, []);
+  }, [accountId]);
 
   const closePreTournamentInfo = () => {
     try {
@@ -311,11 +320,12 @@ export const FantaBeerpong: React.FC<Props> = ({ onBack }) => {
     );
   }
 
-  if (teamBuilderOpen) {
+  if (teamBuilderOpen && playerSession?.accountId) {
     return (
       <>
         {rosterNoticesModal}
         <FantaTeamBuilder
+          session={playerSession}
           onBack={() => setTeamBuilderOpen(false)}
           onOpenRules={() => { setTeamBuilderOpen(false); setActiveSection('rules'); }}
           onOpenPlayerDetail={(playerId) => openPlayerDetail(playerId)}
@@ -367,9 +377,9 @@ export const FantaBeerpong: React.FC<Props> = ({ onBack }) => {
   const renderSectionContent = () => {
     switch (activeSection) {
       case 'overview':
-        return <FantaOverviewSection onOpenMyTeam={() => setActiveSection('my_team')} onOpenStandings={() => setActiveSection('general_standings')} onOpenPlayers={() => setActiveSection('players_standings')} onOpenRules={() => setActiveSection('rules')} onOpenHistory={() => setActiveSection('history')} onOpenTeamBuilder={() => setTeamBuilderOpen(true)} />;
+        return <FantaOverviewSection accountId={accountId} onOpenMyTeam={() => setActiveSection('my_team')} onOpenStandings={() => setActiveSection('general_standings')} onOpenPlayers={() => setActiveSection('players_standings')} onOpenRules={() => setActiveSection('rules')} onOpenHistory={() => setActiveSection('history')} onOpenTeamBuilder={openTeamBuilder} />;
       case 'my_team':
-        return <FantaMyTeamSection onOpenStandings={() => setActiveSection('general_standings')} onOpenPlayers={() => setActiveSection('players_standings')} onOpenRules={() => setActiveSection('rules')} onOpenPlayerDetail={openPlayerDetail} onOpenTeamBuilder={() => setTeamBuilderOpen(true)} />;
+        return <FantaMyTeamSection accountId={accountId} onSignIn={onSignIn} onOpenStandings={() => setActiveSection('general_standings')} onOpenPlayers={() => setActiveSection('players_standings')} onOpenRules={() => setActiveSection('rules')} onOpenPlayerDetail={openPlayerDetail} onOpenTeamBuilder={openTeamBuilder} />;
       case 'general_standings':
         return <FantaGeneralStandingsSection onOpenMyTeam={() => setActiveSection('my_team')} onOpenPlayers={() => setActiveSection('players_standings')} onOpenTeamDetail={(teamId) => setSelectedFantasyTeamId(teamId)} />;
       case 'players_standings':

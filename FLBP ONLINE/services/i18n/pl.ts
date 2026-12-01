@@ -2274,7 +2274,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_quick_help_overview": "Szybki przegląd pomocy",
   "fanta_login_required_title": "Wymagane logowanie",
   "fanta_login_required_desc": "Aby utworzyć lub wyświetlić swój zespół Fanta, musisz być zalogowany na swoim koncie gracza.",
-  "fanta_access_now": "Zaloguj się teraz",
+  "fanta_access_now": "Zaloguj się na swoje konto",
   "fanta_no_team_found": "Nie znaleziono żadnych zespołów",
   "fanta_no_team_found_desc": "Nie utworzyłeś jeszcze zespołu dla tej edycji na żywo. Dołącz teraz!",
   "fanta_points_breakdown": "Podział wyników drużyn",

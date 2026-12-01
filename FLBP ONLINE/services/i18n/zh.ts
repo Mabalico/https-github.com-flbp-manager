@@ -2274,7 +2274,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_quick_help_overview": "快速帮助概述",
   "fanta_login_required_title": "需要登录",
   "fanta_login_required_desc": "您必须使用您的玩家帐户登录才能创建或查看您的Fanta 团队。",
-  "fanta_access_now": "立即登录",
+  "fanta_access_now": "登录你的账户",
   "fanta_no_team_found": "没有找到队伍",
   "fanta_no_team_found_desc": "您尚未为此实时版本创建团队。立即加入！",
   "fanta_points_breakdown": "球队得分明细",

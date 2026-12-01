@@ -2274,7 +2274,7 @@ export const dictionary: TranslationDictionary = {
   "fanta_quick_help_overview": "Hızlı yardıma genel bakış",
   "fanta_login_required_title": "Giriş gerekli",
   "fanta_login_required_desc": "Fanta takımınızı oluşturmak veya görüntülemek için oyuncu hesabınızla oturum açmalısınız.",
-  "fanta_access_now": "Şimdi oturum açın",
+  "fanta_access_now": "Hesabınızda oturum açın",
   "fanta_no_team_found": "Hiçbir takım bulunamadı",
   "fanta_no_team_found_desc": "Bu canlı sürüm için henüz bir ekip oluşturmadınız. Şimdi katılın!",
   "fanta_points_breakdown": "Takım Skorlarının Dağılımı",

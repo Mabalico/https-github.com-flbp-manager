@@ -2124,7 +2124,11 @@ const App: React.FC = () => {
             case 'fantabeerpong':
                 return (
                     <React.Suspense fallback={<RouteViewFallback /> }>
-                        <FantaBeerpongLazy onBack={() => { void navigateToView(fantaOriginViewRef.current); }} />
+                        <FantaBeerpongLazy
+                            playerSession={playerPresence}
+                            onSignIn={() => { void navigateToView('player_area'); }}
+                            onBack={() => { void navigateToView(fantaOriginViewRef.current); }}
+                        />
                     </React.Suspense>
                 );
             case 'player_area':
