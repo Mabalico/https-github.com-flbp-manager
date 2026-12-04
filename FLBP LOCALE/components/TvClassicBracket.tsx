@@ -51,8 +51,9 @@ type LayoutData = {
   placements: Record<string, Placement>;
 };
 
-const MAX_DENSE_FIRST_ROUND_MATCHES = 8;
-const DENSE_ROUNDS_PER_PAGE = 4;
+const TV_BRACKET_FONT_FAMILY = "'Barlow Condensed', 'Bahnschrift Condensed', 'Arial Narrow', sans-serif";
+const MAX_DENSE_FIRST_ROUND_MATCHES = 16;
+const DENSE_ROUNDS_PER_PAGE = 5;
 export const getTvBracketPageCount = (bracketSize: number) => bracketSize >= 64
   ? Math.ceil(bracketSize / (2 * MAX_DENSE_FIRST_ROUND_MATCHES)) + 1
   : 1;
@@ -61,7 +62,8 @@ export const getTvBracketPageLabel = (index: number, pageCount: number, t: (key:
   if (index === pageCount - 1) return t('tv_final_rounds');
   const pagesPerSide = (pageCount - 1) / 2;
   const side = index < pagesPerSide ? 'A' : 'B';
-  return t('tv_bracket_side').replace('{side}', side) + ' · ' + (index % pagesPerSide + 1) + '/' + pagesPerSide;
+  const base = t('tv_bracket_side').replace('{side}', side);
+  return pagesPerSide > 1 ? `${base} · ${(index % pagesPerSide) + 1}/${pagesPerSide}` : base;
 };
 const DENSE_BRACKET_PANEL_MS = 19000;
 
@@ -124,12 +126,13 @@ const getLabelStyle = (
   let fontSize = baseSize + (side === 'center' ? (compact ? 0.9 : 1.3) : 0);
   if (dense && side !== 'center') fontSize -= 0.45;
   if (length >= 18) fontSize -= compact ? 1.6 : 1.2;
-  else if (length >= 12) fontSize -= compact ? 0.9 : 0.6;
+  else if (length >= 12) fontSize -= compact ? 0.9 : 0.4;
 
   return {
-    fontSize: `${Math.max(compact ? 7.6 : 8.4, Number(fontSize.toFixed(1)))}px`,
-    paddingInline: side === 'center' ? (compact ? '10px' : '12px') : (dense ? '8px' : compact ? '9px' : '11px'),
-    maxWidth: side !== 'center' ? (dense ? '112px' : compact ? '128px' : '156px') : compact ? '140px' : '168px',
+    fontFamily: TV_BRACKET_FONT_FAMILY,
+    fontSize: `${Math.max(compact ? 7.6 : 10, Number(fontSize.toFixed(1)))}px`,
+    paddingInline: side === 'center' ? (compact ? '10px' : '14px') : (dense ? '8px' : compact ? '9px' : '12px'),
+    maxWidth: side !== 'center' ? (dense ? '112px' : compact ? '128px' : '184px') : compact ? '140px' : '200px',
   } as const;
 };
 
@@ -174,9 +177,9 @@ const getProfile = (bracketSize: number, compact: boolean): LayoutProfile => {
     return { matchWidth: 185, matchHeight: 44, gapX: 9, gapY: 6, centerGap: 14, topPad: 66, bottomPad: 20, sidePad: 14, labelY: 20, fontSize: 12, labelSize: 8 };
   }
 
-  if (bracketSize <= 8) return { matchWidth: 260, matchHeight: 84, gapX: 54, gapY: 34, centerGap: 70, topPad: 98, bottomPad: 48, sidePad: 38, labelY: 30, fontSize: 17, labelSize: 13 };
-  if (bracketSize <= 16) return { matchWidth: 234, matchHeight: 74, gapX: 40, gapY: 24, centerGap: 54, topPad: 92, bottomPad: 40, sidePad: 34, labelY: 28, fontSize: 15, labelSize: 12 };
-  if (bracketSize <= 32) return { matchWidth: 214, matchHeight: 64, gapX: 30, gapY: 16, centerGap: 42, topPad: 86, bottomPad: 34, sidePad: 28, labelY: 26, fontSize: 13, labelSize: 11 };
+  if (bracketSize <= 8) return { matchWidth: 324, matchHeight: 240, gapX: 50, gapY: 360, centerGap: 68, topPad: 98, bottomPad: 26, sidePad: 18, labelY: 50, fontSize: 34, labelSize: 19 };
+  if (bracketSize <= 16) return { matchWidth: 238, matchHeight: 162, gapX: 28, gapY: 82, centerGap: 38, topPad: 92, bottomPad: 20, sidePad: 14, labelY: 50, fontSize: 27, labelSize: 16 };
+  if (bracketSize <= 32) return { matchWidth: 194, matchHeight: 98, gapX: 14, gapY: 18, centerGap: 20, topPad: 86, bottomPad: 14, sidePad: 8, labelY: 50, fontSize: 21, labelSize: 14 };
   if (bracketSize <= 64) return { matchWidth: 188, matchHeight: 56, gapX: 24, gapY: 10, centerGap: 34, topPad: 80, bottomPad: 28, sidePad: 24, labelY: 24, fontSize: 11, labelSize: 10 };
   return { matchWidth: 210, matchHeight: 48, gapX: 10, gapY: 6, centerGap: 16, topPad: 74, bottomPad: 22, sidePad: 16, labelY: 22, fontSize: 12, labelSize: 9 };
 };
@@ -321,18 +324,11 @@ const getTeamTextFontSize = (name: string, baseFontSize: number, compact: boolea
   const len = normalized.length;
   let size = baseFontSize;
 
-  if (len >= 34) size -= compact ? 2.2 : 2;
-  else if (len >= 28) size -= compact ? 1.6 : 1.4;
-  else if (len >= 22) size -= compact ? 1 : 0.8;
+  if (len >= 34) size -= compact ? 2.2 : 4;
+  else if (len >= 27) size -= compact ? 1.6 : 2.5;
+  else if (len >= 20) size -= compact ? 1 : 1.5;
 
-  return Math.max(compact ? 10 : 10.5, Number(size.toFixed(1)));
-};
-
-const scoreTextClass = (profile: LayoutProfile, compact: boolean) => {
-  if (profile.fontSize >= 16 && !compact) return 'text-base';
-  if (profile.fontSize >= 13) return compact ? 'text-sm' : 'text-[15px]';
-  if (profile.fontSize >= 11) return compact ? 'text-[12px]' : 'text-sm';
-  return 'text-[11px]';
+  return Math.max(compact ? 10 : 14, Number(size.toFixed(1)));
 };
 
 const getRowPaddingClass = (profile: LayoutProfile, compact: boolean) => {
@@ -373,13 +369,17 @@ const TeamLine: React.FC<{
   scoreAriaLabel: string;
 }> = ({ name, placeholderLabel, score, placementSide, profile, compact, winner = false, championLabel, pendingAriaLabel, scoreAriaLabel }) => {
   const textFontSize = getTeamTextFontSize(name, profile.fontSize, compact);
-  const scoreClass = scoreTextClass(profile, compact);
+  const scoreFontSize = Math.max(12, Math.round(profile.fontSize * 0.92));
   const isPlaceholder = isPlaceholderTeamName(name);
   const displayName = isPlaceholder ? placeholderLabel : String(name || '').trim().toUpperCase();
   const isPendingScore = score === '-';
   const scoreNode = score === '' ? null : (
     <span
-      className={`shrink-0 font-mono font-black tabular-nums ${scoreClass} ${winner ? 'text-amber-100' : 'text-slate-100'} ${isPendingScore ? 'opacity-55' : ''}`}
+      className={`shrink-0 font-bold tabular-nums ${winner ? 'text-amber-100' : 'text-white'} ${isPendingScore ? 'opacity-45' : ''}`}
+      style={{
+        fontFamily: TV_BRACKET_FONT_FAMILY,
+        fontSize: `${scoreFontSize}px`,
+      }}
       aria-label={isPendingScore ? pendingAriaLabel : `${scoreAriaLabel} ${score}`}
     >
       {score}
@@ -387,9 +387,12 @@ const TeamLine: React.FC<{
   );
   const nameNode = (
     <span
-      className={`min-w-0 flex-1 overflow-hidden whitespace-normal leading-[1.02] ${isPlaceholder ? 'uppercase tracking-[0.08em] text-slate-300/75' : winner ? 'text-amber-50' : 'text-slate-50'} ${winner ? 'font-black' : 'font-extrabold'}`}
+      className={`min-w-0 flex-1 overflow-hidden whitespace-normal ${isPlaceholder ? 'uppercase tracking-[0.08em] text-slate-300/75' : winner ? 'text-amber-100' : 'text-white'} ${winner ? 'font-bold' : 'font-semibold'}`}
       style={{
+        fontFamily: TV_BRACKET_FONT_FAMILY,
         fontSize: `${textFontSize}px`,
+        lineHeight: 1.03,
+        letterSpacing: '0.025em',
         display: '-webkit-box',
         WebkitLineClamp: 2,
         WebkitBoxOrient: 'vertical',
@@ -491,9 +494,9 @@ const getMatchRowClass = ({
     return 'bg-amber-50/10 text-amber-50';
   }
 
-  if (isFinal) return 'bg-slate-950/16 text-slate-100/88';
-  if (isSemifinal) return 'bg-slate-950/12 text-slate-100/84';
-  return 'bg-white/[0.03] text-slate-50';
+  if (isFinal) return 'bg-slate-950/20 text-white';
+  if (isSemifinal) return 'bg-slate-950/15 text-white';
+  return 'bg-white/[0.04] text-white';
 };
 
 const pathForConnector = (
@@ -714,7 +717,7 @@ export const TvClassicBracket: React.FC<TvClassicBracketProps> = ({ teams, match
 
   const densePanelLayout = React.useMemo<LayoutData | null>(() => {
     if (!isDensePagedBracket || !densePanelRounds?.length) return null;
-    const firstRoundMatches = densePanelRounds[0]?.length || 1;
+    const firstRoundMatches = densePanelRounds.find((round) => round.some((match) => match.visible))?.length || densePanelRounds[0]?.length || 1;
     const panelBracketSize = Math.max(2, firstRoundMatches * 2);
     const finalLabel = isFinalsPage ? 'FINALE' : roundLabelFromMatch(densePanelRounds.at(-1)?.[0]?.raw, 'Turno 4');
 
@@ -906,7 +909,7 @@ export const TvClassicBracket: React.FC<TvClassicBracketProps> = ({ teams, match
                 return (
                   <div
                     key={label.key}
-                    className={`absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-full border py-1 text-center font-black tracking-wide ${labelClassName}`}
+                    className={`absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-full border py-1 text-center font-bold tracking-[0.06em] ${labelClassName}`}
                     style={{ left: `${label.x}px`, top: `${label.y}px`, ...labelStyle }}
                     dir="auto"
                     title={displayText}
@@ -942,7 +945,7 @@ export const TvClassicBracket: React.FC<TvClassicBracketProps> = ({ teams, match
                 return (
                   <div
                     key={match.uid}
-                    className={`absolute overflow-hidden ${cardRadiusClass} border transition-opacity ${placement.side === 'right' ? 'text-right' : 'text-left'} ${isFinal ? `${finalCardVisuals.frameClass} bg-[linear-gradient(180deg,rgba(68,52,13,0.9),rgba(15,21,35,0.98))]` : 'border-white/10 bg-[linear-gradient(180deg,rgba(19,34,61,0.94),rgba(10,19,36,0.96))] shadow-[0_12px_30px_rgba(0,0,0,0.26)]'} ${isUndecidedMatch && isPendingMatch ? 'opacity-[0.88]' : 'opacity-100'}`}
+                    className={`absolute overflow-hidden ${cardRadiusClass} border transition-opacity ${placement.side === 'right' ? 'text-right' : 'text-left'} ${isFinal ? `${finalCardVisuals.frameClass} bg-[linear-gradient(180deg,rgba(68,52,13,0.92),rgba(15,21,35,0.99))]` : 'border-white/20 bg-[linear-gradient(180deg,rgba(15,28,52,0.97),rgba(8,16,32,0.99))] shadow-[0_12px_30px_rgba(0,0,0,0.32)]'} ${isUndecidedMatch && isPendingMatch ? 'opacity-[0.9]' : 'opacity-100'}`}
                     style={{ left: `${placement.x}px`, top: `${placement.y}px`, width: `${displayLayout.profile.matchWidth}px`, height: `${displayLayout.profile.matchHeight}px` }}
                   >
                     <div className={`absolute inset-0 ${isUndecidedMatch ? 'bg-[linear-gradient(120deg,rgba(148,163,184,0.08),transparent_55%,rgba(148,163,184,0.06))]' : 'bg-[linear-gradient(120deg,rgba(97,230,255,0.08),transparent_55%,rgba(139,92,246,0.08))]'}`} />
@@ -952,7 +955,7 @@ export const TvClassicBracket: React.FC<TvClassicBracketProps> = ({ teams, match
                       <div className={`absolute ${finalWinnerRailClass} ${isWinnerA ? 'top-0' : 'bottom-0'} z-10 h-1/2 ${finalCardVisuals.railWidthClass} bg-[linear-gradient(180deg,rgba(252,211,77,0.9),rgba(245,158,11,0.36))]`} />
                     )}
 
-                    <div className={`relative z-10 flex h-1/2 items-center gap-2 border-b border-white/10 ${rowPaddingClass} ${placement.side === 'right' ? 'justify-end' : 'justify-between'} ${getMatchRowClass({ isWinner: isWinnerA, isPlaceholder: topIsPlaceholder, isFinal, isSemifinal })}`}>
+                    <div className={`relative z-10 flex h-1/2 items-center gap-2 border-b border-white/15 ${rowPaddingClass} ${placement.side === 'right' ? 'justify-end' : 'justify-between'} ${getMatchRowClass({ isWinner: isWinnerA, isPlaceholder: topIsPlaceholder, isFinal, isSemifinal })}`}>
                       <TeamLine
                         name={match.top}
                         placeholderLabel={t('tbd_label')}
@@ -1085,7 +1088,7 @@ export const TvClassicBracket: React.FC<TvClassicBracketProps> = ({ teams, match
               return (
                 <div
                   key={label.key}
-                  className={`absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-full border py-1 text-center font-black tracking-wide ${labelClassName}`}
+                  className={`absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-full border py-1 text-center font-bold tracking-[0.06em] ${labelClassName}`}
                   style={{ left: `${label.x}px`, top: `${label.y}px`, ...labelStyle }}
                   dir="auto"
                     title={displayText}
@@ -1121,7 +1124,7 @@ export const TvClassicBracket: React.FC<TvClassicBracketProps> = ({ teams, match
               return (
                 <div
                   key={match.uid}
-                  className={`absolute overflow-hidden ${cardRadiusClass} border transition-opacity ${placement.side === 'right' ? 'text-right' : 'text-left'} ${isFinal ? `${finalCardVisuals.frameClass} bg-[linear-gradient(180deg,rgba(68,52,13,0.9),rgba(15,21,35,0.98))]` : 'border-white/10 bg-[linear-gradient(180deg,rgba(19,34,61,0.94),rgba(10,19,36,0.96))] shadow-[0_12px_30px_rgba(0,0,0,0.26)]'} ${isUndecidedMatch && isPendingMatch ? 'opacity-[0.88]' : 'opacity-100'}`}
+                  className={`absolute overflow-hidden ${cardRadiusClass} border transition-opacity ${placement.side === 'right' ? 'text-right' : 'text-left'} ${isFinal ? `${finalCardVisuals.frameClass} bg-[linear-gradient(180deg,rgba(68,52,13,0.92),rgba(15,21,35,0.99))]` : 'border-white/20 bg-[linear-gradient(180deg,rgba(15,28,52,0.97),rgba(8,16,32,0.99))] shadow-[0_12px_30px_rgba(0,0,0,0.32)]'} ${isUndecidedMatch && isPendingMatch ? 'opacity-[0.9]' : 'opacity-100'}`}
                   style={{ left: `${placement.x}px`, top: `${placement.y}px`, width: `${displayLayout.profile.matchWidth}px`, height: `${displayLayout.profile.matchHeight}px` }}
                 >
                   <div className={`absolute inset-0 ${isUndecidedMatch ? 'bg-[linear-gradient(120deg,rgba(148,163,184,0.08),transparent_55%,rgba(148,163,184,0.06))]' : 'bg-[linear-gradient(120deg,rgba(97,230,255,0.08),transparent_55%,rgba(139,92,246,0.08))]'}`} />
@@ -1131,7 +1134,7 @@ export const TvClassicBracket: React.FC<TvClassicBracketProps> = ({ teams, match
                     <div className={`absolute ${finalWinnerRailClass} ${isWinnerA ? 'top-0' : 'bottom-0'} z-10 h-1/2 ${finalCardVisuals.railWidthClass} bg-[linear-gradient(180deg,rgba(252,211,77,0.9),rgba(245,158,11,0.36))]`} />
                   )}
 
-                  <div className={`relative z-10 flex h-1/2 items-center gap-2 border-b border-white/10 ${rowPaddingClass} ${placement.side === 'right' ? 'justify-end' : 'justify-between'} ${getMatchRowClass({ isWinner: isWinnerA, isPlaceholder: topIsPlaceholder, isFinal, isSemifinal })}`}>
+                  <div className={`relative z-10 flex h-1/2 items-center gap-2 border-b border-white/15 ${rowPaddingClass} ${placement.side === 'right' ? 'justify-end' : 'justify-between'} ${getMatchRowClass({ isWinner: isWinnerA, isPlaceholder: topIsPlaceholder, isFinal, isSemifinal })}`}>
                     <TeamLine
                       name={match.top}
                         placeholderLabel={t('tbd_label')}
