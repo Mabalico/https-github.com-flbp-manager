@@ -80,6 +80,7 @@ interface SupabasePublicTournamentMatch {
   id: string;
   code?: string | null;
   phase?: string | null;
+  group_name?: string | null;
   round?: number | null;
   round_name?: string | null;
   order_index?: number | null;
@@ -1750,7 +1751,7 @@ export const fetchFantaPlayerContributions = async (playerId: string): Promise<a
       'fetchFantaPlayerContributionsStats',
     ),
     fetchJson<SupabasePublicTournamentMatch[]>(
-      `${restUrl(cfg, 'public_tournament_matches')}?workspace_id=eq.${encode(cfg.workspaceId)}&tournament_id=eq.${encode(config.activeTournamentId)}&select=id,code,round,round_name,team_a_id,team_b_id,score_a,score_b,played,status,is_bye,hidden&order=order_index.asc`,
+      `${restUrl(cfg, 'public_tournament_matches')}?workspace_id=eq.${encode(cfg.workspaceId)}&tournament_id=eq.${encode(config.activeTournamentId)}&select=id,code,group_name,round,round_name,team_a_id,team_b_id,score_a,score_b,played,status,is_bye,hidden&order=order_index.asc`,
       buildHeaders(cfg),
       'fetchFantaPlayerContributionsMatches',
     ),

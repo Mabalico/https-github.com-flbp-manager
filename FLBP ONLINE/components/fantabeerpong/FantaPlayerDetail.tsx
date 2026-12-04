@@ -44,15 +44,17 @@ export const FantaPlayerDetail: React.FC<Props> = ({ playerId, onBack, onOpenMyT
 
       const status = playerStanding?.status || 'waiting';
       
+      // The key keeps the name in lower case: show the stored name when there is one.
+      const displayName = playerStanding?.player_name || contributions.find((c: any) => c.player_name)?.player_name || label.name;
       setData({
-        playerName: playerStanding?.player_name || label.name, 
+        playerName: displayName,
         realTeamName,
         roleLabel: t('fanta_players_label_player'),
         rank,
         status,
         note: playerStanding?.status === 'eliminated' && playerStanding?.eliminated_by_team_name
           ? t('fanta_player_detail_eliminated_note').replace('{name}', playerStanding.eliminated_by_team_name)
-          : t('fanta_player_detail_live_note').replace('{name}', label.name),
+          : t('fanta_player_detail_live_note').replace('{name}', displayName),
         summaryCards: [
           { id: 's1', label: t('fanta_players_label_points'), value: totalPoints.toString(), hint: `${t('fanta_standings_rank')} #${rank}` },
           { id: 's2', label: t('fanta_standings_goals'), value: totalGoals.toString(), hint: t('fanta_player_detail_goals_hint') },
@@ -66,7 +68,7 @@ export const FantaPlayerDetail: React.FC<Props> = ({ playerId, onBack, onOpenMyT
           id: c.id,
           label: t('fanta_player_detail_match_vs').replace('{team}', c.opponent_team_name || 'BYE'),
           helper: t('fanta_player_detail_match_helper')
-            .replace('{round}', c.tournament_matches?.round_name || c.tournament_matches?.round || 'N/D')
+            .replace('{round}', c.tournament_matches?.round_name || c.tournament_matches?.group_name || c.tournament_matches?.round || t('not_available_short'))
             .replace('{score}', `${c.tournament_matches?.score_a ?? 0}-${c.tournament_matches?.score_b ?? 0}`),
           valueLabel: `+${c.canestri || 0} C / +${c.soffi || 0} S`
         }))

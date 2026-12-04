@@ -105,6 +105,10 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
   const registrationOpen = !fantaDisabled && hasActiveTournament && !resultsOnlyTournament && Boolean(config?.registrationOpen);
   const isReadOnly = fantaDisabled || !hasActiveTournament || !registrationOpen;
   const activeTournamentName = fantaDisabled ? 'FantaBeerpong disattivato' : config?.activeTournamentName || t('fanta_no_live_tournament');
+  // In the pre-tournament the config's tournament name is "Pretorneo".
+  const editionLabel = config?.isPreTournament ? config.activeTournamentName || 'Pretorneo' : t('fanta_live_edition');
+  // An empty list after a search means "no match", not "no team in the tournament".
+  const emptyListLabel = searchTerm.trim() && availableTeams.length > 0 ? t('fanta_players_not_found') : t('fanta_no_teams_avail');
   const lockMessage = fantaDisabled
     ? 'FantaBeerpong non è stato attivato dagli organizzatori.'
     : !config?.activeTournamentId
@@ -214,7 +218,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700">
                 <Shield className="h-3.5 w-3.5" />
-                {t('fanta_live_edition')}
+                {editionLabel}
               </div>
               <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950">{t('fanta_builder_title')}</h1>
               <div className="mt-2 text-sm font-semibold text-slate-600">
@@ -371,7 +375,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
       <div className="rounded-[30px] border border-slate-200 bg-gradient-to-r from-slate-50 to-white p-5 shadow-sm md:p-7">
         <div className="flex items-start justify-between gap-4 text-pretty">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700"><Shield className="h-3.5 w-3.5" />{t('fanta_live_edition')}</div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700"><Shield className="h-3.5 w-3.5" />{editionLabel}</div>
             <h1 className="mt-3 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t('fanta_create_team')}</h1>
             <div className="mt-2 text-sm font-semibold leading-6 text-slate-600">{t('fanta_builder_phase_label')} {registrationOpen ? t('fanta_market_metric') : t('fanta_closed')} - {activeTournamentName}</div>
           </div>
@@ -415,7 +419,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                 ))}
                 {filteredTeams.length === 0 && (
                   <div className="rounded-[22px] border border-dashed border-slate-200 bg-white/60 px-4 py-8 text-center text-sm font-bold text-slate-500">
-                    {t('fanta_no_teams_avail')}
+                    {emptyListLabel}
                   </div>
                 )}
               </div>
@@ -433,7 +437,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                 ))}
                 {filteredPlayers.length === 0 && (
                   <div className="rounded-[22px] border border-dashed border-slate-200 bg-white/60 px-4 py-8 text-center text-sm font-bold text-slate-500 md:col-span-2">
-                    {t('fanta_no_players_avail')}
+                    {searchTerm.trim() && tournamentPlayers.length > 0 ? t('fanta_players_not_found') : t('fanta_no_players_avail')}
                   </div>
                 )}
               </div>
