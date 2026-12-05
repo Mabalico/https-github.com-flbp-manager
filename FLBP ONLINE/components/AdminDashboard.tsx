@@ -2028,8 +2028,8 @@ const mergeImportedTeamsIntoState = (baseState: AppState, importedTeams: Team[])
         }
     };
 
-    const syncFantaPretournamentTeamsBestEffort = (teams: Team[], source: string, options?: { force?: boolean; previousTeams?: Team[] }): Promise<void> => {
-        if (!options?.force && !fantaPretournamentEnabled) return Promise.resolve();
+    const syncFantaPretournamentTeamsBestEffort = (teams: Team[], source: string, options?: { force?: boolean; previousTeams?: Team[] }): Promise<boolean> => {
+        if (!options?.force && !fantaPretournamentEnabled) return Promise.resolve(true);
         setFantaSyncFeedback({ tone: 'info', message: 'Sincronizzazione Fanta in corso...' });
         return syncFantaPretournamentRosters(teams, { previousTeams: options?.previousTeams })
             .then((result) => {
@@ -2037,10 +2037,12 @@ const mergeImportedTeamsIntoState = (baseState: AppState, importedTeams: Team[])
                     tone: 'success',
                     message: `Fanta aggiornato: ${result.updated ?? 0} roster aggiornati${result.deferred ? `, ${result.deferred} sostituzioni in attesa` : ''}.`,
                 });
+                return true;
             })
             .catch((error) => {
                 console.warn(`Fanta pretorneo sync non completata (${source})`, error);
-                setFantaSyncFeedback({ tone: 'error', message: 'Sincronizzazione Fanta non completata. Riprova dal pulsante in Squadre.' });
+                setFantaSyncFeedback({ tone: 'error', message: t('fanta_sync_rosters_failed') });
+                return false;
             });
     };
 
@@ -2049,11 +2051,12 @@ const mergeImportedTeamsIntoState = (baseState: AppState, importedTeams: Team[])
     // green "tutto ok" from the roster sync alone.
     const runFantaPhaseAndRosterSync = (targetState: AppState, source: string) => {
         void alignFantaConfigPhaseBestEffort(targetState).then(async (aligned) => {
-            await syncFantaPretournamentTeamsBestEffort(targetState.teams, source, { force: true });
-            if (!aligned) {
+            const rostersSynced = await syncFantaPretournamentTeamsBestEffort(targetState.teams, source, { force: true });
+            // A failed roster sync already shows its own error: keep it.
+            if (!aligned && rostersSynced) {
                 setFantaSyncFeedback({
                     tone: 'error',
-                    message: 'Rose sincronizzate, ma la fase Fanta (fanta_config) non è stata allineata. Controlla la sessione admin e ripremi "Sincronizza Fanta".',
+                    message: t('fanta_sync_phase_not_aligned'),
                 });
             }
         });
@@ -3250,9 +3253,9 @@ ${t('admin_import_no_valid_team_in_sheet').replace('{sheet}', selectedSheetName)
         if (route.mode === 'local') {
             // The local server owns publication. Wait for its cloud mirror before
             // computing the Fanta snapshot from normalized results and awards.
-            // Its journal reaches Supabase in batches of about 15 seconds, so a
-            // check right after the commit almost always failed: keep checking
-            // for a while before asking for a retry.
+            // After an archive it sends the journal and a full backup within a
+            // few seconds, so a check right after the commit usually comes too
+            // early: keep checking for a while before asking for a retry.
             const needsFinalAwards = awards.some(award => ['winner', 'mvp', 'top_scorer', 'defender'].includes(award.type));
             const deadline = Date.now() + LOCAL_ARCHIVE_PUBLICATION_WAIT_MS;
             for (;;) {
@@ -5052,7 +5055,7 @@ while (guard < 5000) {
 
 {archiveReceipt && archiveError && tab !== 'closing' && (
     <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-        <p>{t('data_db_sync_error_title')}</p>
+        <p>{t('archive_saved_publication_failed')}</p>
         <button type="button" className="font-bold underline" onClick={() => { void openLiveTab('closing'); }}>{t('archive_retry')}</button>
     </div>
 )}

@@ -2297,14 +2297,14 @@ export const PlayerArea: React.FC<PlayerAreaProps> = ({ state, onOpenReferees, o
                           ))}
                           {registerAliasSelectionIds.includes(suggestion.id) ? (
                             <div className="rounded-full border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-black text-rose-700">
-                              {t('selected')}
+                              {t('players_selected')}
                             </div>
                           ) : null}
                         </div>
                       </div>
                       <div className="grid w-full grid-cols-3 gap-1 text-left text-[11px] font-black text-slate-600 sm:w-auto sm:grid-cols-1 sm:text-right">
                         <div>{t('titles')}: <span className="text-slate-950">{suggestion.candidateTotalTitles}</span></div>
-                        <div>{t('canestri')}: <span className="text-slate-950">{suggestion.candidateTotalCanestri}</span></div>
+                        <div>{t('points_label')}: <span className="text-slate-950">{suggestion.candidateTotalCanestri}</span></div>
                         <div>{t('soffi')}: <span className="text-slate-950">{suggestion.candidateTotalSoffi}</span></div>
                       </div>
                     </div>
@@ -2734,7 +2734,7 @@ export const PlayerArea: React.FC<PlayerAreaProps> = ({ state, onOpenReferees, o
                           </div>
                           <div className="grid w-full grid-cols-3 gap-1 text-left text-[11px] font-black text-slate-600 sm:w-auto sm:grid-cols-1 sm:text-right">
                             <div>{t('titles')}: <span className="text-slate-950">{suggestion.candidateTotalTitles}</span></div>
-                            <div>{t('canestri')}: <span className="text-slate-950">{suggestion.candidateTotalCanestri}</span></div>
+                            <div>{t('points_label')}: <span className="text-slate-950">{suggestion.candidateTotalCanestri}</span></div>
                             <div>{t('soffi')}: <span className="text-slate-950">{suggestion.candidateTotalSoffi}</span></div>
                           </div>
                         </div>

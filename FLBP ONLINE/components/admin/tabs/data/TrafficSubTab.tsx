@@ -307,7 +307,7 @@ export const TrafficSubTab: React.FC<{ onBack: () => void; t: (key: string) => s
                         className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-black hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-beer-500 focus-visible:ring-offset-2"
                     >
                         <ArrowLeft className="w-4 h-4" />
-                        {t('traffic_back_to_data')}
+                        {t('views_back_to_data')}
                     </button>
                     <div>
                         <div className="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -426,7 +426,7 @@ export const TrafficSubTab: React.FC<{ onBack: () => void; t: (key: string) => s
                         </div>
 
                         {loading ? (
-                            <div className="p-10 text-sm font-bold text-slate-500">{t('traffic_loading_db')}</div>
+                            <div className="p-10 text-sm font-bold text-slate-500">{t('loading')}</div>
                         ) : error ? (
                             <div className="p-6">
                                 <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
@@ -526,7 +526,7 @@ export const TrafficSubTab: React.FC<{ onBack: () => void; t: (key: string) => s
                                 </div>
                                 {cycleLoading ? (
                                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-bold text-slate-500">
-                                        {t('traffic_loading_db')}
+                                        {t('loading')}
                                     </div>
                                 ) : cycleError ? (
                                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm font-bold text-amber-900">

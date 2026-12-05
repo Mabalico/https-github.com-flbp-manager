@@ -2866,4 +2866,11 @@ export const dictionary: TranslationDictionary = {
   "admin_import_layout_team_rows": "每支队伍占一行",
   "admin_import_layout_player_rows": "每名选手占一行",
   "admin_import_layout_unknown": "无法识别的布局",
+  "loading": "加载中…",
+  "data_accounts_live_catalog_unavailable": "无法访问账户目录：Supabase 没有响应或没有互联网连接。连接恢复后请重新打开此标签页。",
+  "fanta_sync_rosters_failed": "Fanta 同步失败：Supabase 没有响应或管理员登录已过期。球队仍已保存：连接恢复后请用“Sincronizza Fanta”重试。",
+  "fanta_sync_phase_not_aligned": "Fanta 阵容已更新，但 Fanta 阶段（赛前或比赛）未更新。请检查连接和管理员登录，然后再次点击“Sincronizza Fanta”。",
+  "archive_publishing": "赛事已保存。正在发布到在线网站…",
+  "archive_saving": "正在归档…",
+  "archive_saved_publication_failed": "赛事已归档并保存。发布到在线网站失败：请检查互联网连接并点击“重试发布”。",
 };
