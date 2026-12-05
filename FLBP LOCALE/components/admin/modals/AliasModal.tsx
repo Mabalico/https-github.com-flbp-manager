@@ -25,8 +25,8 @@ export const AliasModal: React.FC<AliasModalProps> = ({ title, conflicts, setCon
 
     return (
         <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4">
-            <div className="w-full max-w-3xl bg-white rounded-2xl shadow-xl overflow-hidden">
-                <div className="bg-slate-900 text-white px-4 py-3 font-black flex items-center justify-between">
+            <div className="w-full max-w-3xl max-h-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col">
+                <div className="shrink-0 bg-slate-900 text-white px-4 py-3 font-black flex items-center justify-between">
                     <span>{title || tt('possible_homonyms_birthdate', 'Possible homonyms (different birth date)')}</span>
                     <button
                         onClick={onClose}
@@ -36,7 +36,7 @@ export const AliasModal: React.FC<AliasModalProps> = ({ title, conflicts, setCon
                     </button>
                 </div>
 
-                <div className="p-4 space-y-4">
+                <div className="p-4 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
                     <div className="text-sm font-bold text-slate-700">
                         {tt('alias_modal_birthdate_desc', 'The same name is already present with a different birth date.')} <span className="font-black">{tt('option_a', 'Option A')}:</span> {tt('alias_modal_nd_desc', 'ND is treated like any other value.')}
                     </div>
@@ -89,7 +89,7 @@ export const AliasModal: React.FC<AliasModalProps> = ({ title, conflicts, setCon
                     ))}
                 </div>
 
-                <div className="bg-slate-50 px-4 py-3 flex items-center justify-end gap-2">
+                <div className="shrink-0 bg-slate-50 px-4 py-3 flex items-center justify-end gap-2">
                     <button
                         onClick={onClose}
                         className="px-4 py-2 rounded-lg font-black border border-slate-200 bg-white hover:bg-slate-50"
