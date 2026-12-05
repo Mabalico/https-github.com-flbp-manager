@@ -63,6 +63,22 @@ try {
 
   for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }]) {
     const { context, page } = await makePage(viewport);
+    if (viewport.width === 390) {
+      // Phones reach Fanta straight from the bottom bar; short labels keep six items on one row.
+      const bar = page.getByRole('navigation', { name: 'Navigazione pubblico', exact: true });
+      const labels = await bar.getByRole('button').evaluateAll(buttons => buttons.map(b => b.textContent.trim()));
+      assert.deepEqual(labels, ['Home', 'Tornei', 'Storico', "Albo d'Oro", 'Fanta', 'Profilo']);
+      for (const name of ['Classifica Storica', 'Area Giocatore']) assert.equal(await bar.getByRole('button', { name, exact: true }).count(), 1);
+      const fantaTab = bar.getByRole('button', { name: 'FantaBeerpong', exact: true });
+      // The fixture control panel covers a corner of the bar, so use the keyboard.
+      await fantaTab.focus();
+      await page.keyboard.press('Enter');
+      await fanta(page).waitFor();
+      assert.equal(await fantaTab.getAttribute('aria-current'), 'page');
+      await back(page);
+      await home(page).waitFor();
+      console.log('PASS bottom bar opens Fanta and returns Home at 390px');
+    }
     await menu(page, /FantaBeerpong/);
     await fanta(page).waitFor();
     if (viewport.width === 390) await page.getByRole('navigation', { name: 'Navigazione pubblico', exact: true }).waitFor();

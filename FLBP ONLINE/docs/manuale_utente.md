@@ -81,6 +81,8 @@ Procedura completa: vedi `docs/MOBILE_WRAPPER.md`.
 
 Le sezioni pubbliche sono pensate per consultazione (pubblico, giocatori, staff).
 
+Su telefono la barra in basso porta a **Home**, **Tornei**, **Storico** (Classifica Storica), **Albo d'Oro**, **Fanta** (FantaBeerpong) e **Profilo** (Area Giocatore). Le etichette corte servono a far stare sei voci senza spezzare le parole; il menu laterale e i lettori di schermo usano i nomi completi.
+
 ### 2.1 Home
 Pagina di ingresso e accesso rapido alle sezioni principali.
 
