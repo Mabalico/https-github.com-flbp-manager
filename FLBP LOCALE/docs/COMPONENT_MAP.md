@@ -58,6 +58,7 @@ Queste configurazioni non cambiano componenti o flussi applicativi; aggiungono s
   - Gironi: `TvSimpleView.tsx` ruota le pagine ogni 15s e mostra standings + partite + banner spareggi.
   - Gironi + Tabellone: `TvBracketView.tsx` mostra card gironi paginabili a sinistra e bracket read-only a destra; i gironi finali vengono esclusi dal blocco "Gironi".
   - Marcatori: `TvScorersView.tsx` ruota pagine/metriche in sola lettura.
+  - Tabellone + Marcatori: `TvBracketScorersView.tsx` affianca il tabellone ai primi 30 marcatori (2 pagine da 15).
 
 ---
 
@@ -141,6 +142,7 @@ Note (props UI aggiunte, backward-compatible):
 | Gironi | `components/TvSimpleView.tsx` | `groups` / `groups_bracket` | rotazione pagine gironi; se rileva un "Girone Finale" lo mostra come ultima pagina dedicata |
 | Bracket | `components/TvBracketView.tsx` | `bracket` | tabellone 16:9; in modalita' split (G+Tab) la colonna "Gironi" esclude l'eventuale Girone Finale |
 | Marcatori | `components/TvScorersView.tsx` | `scorers` | classifica canestri/soffi |
+| Tabellone + Marcatori | `components/TvBracketScorersView.tsx` | `bracket_scorers` | tabellone read-only + primi 30 marcatori, 15 per pagina |
 
 Vincoli: TV deve restare read-only, 16:9 safe, zero click, zero glitch.
 

@@ -105,6 +105,7 @@ export const dictionary: TranslationDictionary = {
   "federation_name": "Fed. Lucense",
   "dashboard": "Home",
   "historical": "Classifica Storica",
+  "historical_nav_short": "Storico",
   "hof": "Albo d'Oro",
   "tournaments": "Tornei",
   "admin": "Area Admin",
@@ -491,6 +492,7 @@ export const dictionary: TranslationDictionary = {
   "round_of_128": "Sessantaquattresimi",
   "round_of_256": "Centoventottesimi",
   "fanta_brand": "FantaBeerpong",
+  "fanta_nav_short": "Fanta",
   "fanta_beta": "Beta",
   "tv_groups_count": "{count} gironi",
   "leaderboard_controls": "Controlli della classifica",
@@ -2193,6 +2195,7 @@ export const dictionary: TranslationDictionary = {
 
   "account_section": "Account",
   "player_area": "Area Giocatore",
+  "player_area_nav_short": "Profilo",
   "player_area_dashboard_title": "Profilo giocatore",
   "player_public_detail_title": "Dati giocatore",
   "player_area_login_title": "Accedi / Registrati",

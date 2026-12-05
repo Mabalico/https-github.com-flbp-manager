@@ -2592,6 +2592,7 @@ const App: React.FC = () => {
                             </button>
                             <button
                                 type="button"
+                                aria-label={t('historical')}
                                 aria-current={view === 'leaderboard' ? 'page' : undefined}
                                 onClick={() => { void navigateToView('leaderboard'); }}
                                 onMouseEnter={() => primeViewChunk('leaderboard')}
@@ -2599,7 +2600,7 @@ const App: React.FC = () => {
                                 className={mobileBottomNavItemClass(view === 'leaderboard')}
                             >
                                 <span className={mobileBottomNavIconClass(view === 'leaderboard')}><BarChart3 className="h-5 w-5" /></span>
-                                <span className={`max-w-full break-words text-balance ${mobileBottomNavLabelClass(view === 'leaderboard')}`}>{t('historical')}</span>
+                                <span className={`max-w-full break-words text-balance ${mobileBottomNavLabelClass(view === 'leaderboard')}`}>{t('historical_nav_short')}</span>
                             </button>
                             <button
                                 type="button"
@@ -2614,6 +2615,19 @@ const App: React.FC = () => {
                             </button>
                             <button
                                 type="button"
+                                aria-label={t('fanta_brand')}
+                                aria-current={view === 'fantabeerpong' ? 'page' : undefined}
+                                onClick={() => { void navigateToView('fantabeerpong'); }}
+                                onMouseEnter={() => primeViewChunk('fantabeerpong')}
+                                onFocus={() => primeViewChunk('fantabeerpong')}
+                                className={mobileBottomNavItemClass(view === 'fantabeerpong')}
+                            >
+                                <span className={mobileBottomNavIconClass(view === 'fantabeerpong')}><Shield className="h-5 w-5" /></span>
+                                <span className={`max-w-full break-words text-balance ${mobileBottomNavLabelClass(view === 'fantabeerpong')}`}>{t('fanta_nav_short')}</span>
+                            </button>
+                            <button
+                                type="button"
+                                aria-label={t('player_area')}
                                 aria-current={view === 'player_area' ? 'page' : undefined}
                                 onClick={() => { void navigateToView('player_area'); }}
                                 onMouseEnter={() => primeViewChunk('player_area')}
@@ -2621,7 +2635,7 @@ const App: React.FC = () => {
                                 className={mobileBottomNavItemClass(view === 'player_area')}
                             >
                                 <span className={mobileBottomNavIconClass(view === 'player_area')}><UserRound className="h-5 w-5" /></span>
-                                <span className={`max-w-full break-words text-balance ${mobileBottomNavLabelClass(view === 'player_area')}`}>{t('player_area')}</span>
+                                <span className={`max-w-full break-words text-balance ${mobileBottomNavLabelClass(view === 'player_area')}`}>{t('player_area_nav_short')}</span>
                             </button>
                         </div>
                     </nav>

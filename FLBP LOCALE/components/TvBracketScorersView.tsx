@@ -14,7 +14,8 @@ type ActiveScreen = 'bracket' | 'scorers';
 const BRACKET_DURATION_SEC = 15;
 const SCORERS_DURATION_SEC = 15;
 const TV_ITEMS_PER_PAGE = 15;
-const TV_MAX_PAGES = 3;
+// Two pages of 15: the bracket + scorers view shows the top 30.
+const TV_MAX_PAGES = 2;
 const TV_CLAMP_2_STYLE: React.CSSProperties = {
   display: '-webkit-box',
   WebkitBoxOrient: 'vertical',
