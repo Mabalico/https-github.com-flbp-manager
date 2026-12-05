@@ -887,6 +887,36 @@ test('an idle local primary backs up to the cloud first, then closes local mode 
   }
 });
 
+test('the periodic full backup runs only when the state changed since the last copy', async () => {
+  const ctx = await startConfiguredServer({ fullBackupIntervalMs: 25, idleBackupMs: 3_600_000, autoDeactivateIdleMs: 0 });
+  ctx.app.sync.backupSnapshot = async () => {
+    const current = ctx.app.store.getCurrent();
+    ctx.calls.push(`backup:v${current.version}`);
+    ctx.app.store.markSnapshotSynced(current.version, new Date().toISOString());
+    ctx.app.store.markOutboxSyncedThroughVersion(current.version);
+    return { backedUp: true, verified: true, version: current.version };
+  };
+  ctx.app.sync.pruneCloudHistory = async () => null;
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.ok(ctx.calls.length <= 1, 'an unchanged state is not copied again every interval');
+    const writerId = await acquireWriter(ctx.base);
+    const next = { ...ctx.state, marker: 'periodic-backup' };
+    const response = await fetch(`${ctx.base}/api/v1/admin/workspace/default/commit`, {
+      method: 'POST',
+      headers: { Origin: 'http://test.local', 'content-type': 'application/json', 'x-flbp-local-token': TOKEN, 'x-flbp-writer-id': writerId },
+      body: JSON.stringify({ operationId: 'periodic-backup-v2', baseVersion: 1, state: next, publicState: next }),
+    });
+    assert.equal(response.status, 200);
+    await waitFor(() => ctx.calls.includes('backup:v2'));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(ctx.calls.filter((call) => call === 'backup:v2').length, 1, 'the new version is copied once');
+    assert.equal(new Set(ctx.calls).size, ctx.calls.length);
+  } finally {
+    await cleanup(ctx);
+  }
+});
+
 test('writes keep the local primary open and each pause backs up the new version once', async () => {
   const ctx = await startConfiguredServer({ autoDeactivateIdleMs: 400 });
   try {
@@ -1276,6 +1306,7 @@ test('a second server on a busy port starts no timers and no startup recovery', 
   const calls = { heartbeat: 0, publish: 0, outbox: 0, backup: 0 };
   second.sync.heartbeat = async () => { calls.heartbeat += 1; return null; };
   second.sync.publishLiveSnapshot = async () => { calls.publish += 1; return { published: false }; };
+  second.sync.scheduleLivePublish = () => { calls.publish += 1; return null; };
   second.sync.scheduleOutboxSync = () => { calls.outbox += 1; return null; };
   second.sync.backupSnapshot = async () => { calls.backup += 1; return { backedUp: false }; };
   try {

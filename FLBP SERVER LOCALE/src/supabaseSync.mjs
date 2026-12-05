@@ -94,6 +94,18 @@ export const replayCloudOperationJournal = (snapshot, rows) => {
   return { ...snapshot, state, publicState, version, operationId, updatedAt, recoveredOperations };
 };
 
+// Ordinary sends to Supabase are paced: the first change after a quiet period
+// leaves after a short pause, the following ones wait until the configured
+// interval has passed since the previous send. Explicit sends (activation,
+// startup, backups, archives, a full outbox batch) are not paced.
+const DEFAULT_SEND_INTERVAL_MS = 120_000;
+const OUTBOX_DEBOUNCE_MS = 5_000;
+
+const pacedDelayMs = (lastStartedAt, intervalMs, debounceMs) => {
+  const sinceLast = Date.now() - (Number(lastStartedAt) || 0);
+  return Math.max(Math.max(0, Number(debounceMs) || 0), Math.max(0, Number(intervalMs) || 0) - sinceLast);
+};
+
 export class SupabaseSync {
   constructor(config, store) {
     this.config = config;
@@ -107,10 +119,12 @@ export class SupabaseSync {
     this.syncTimer = null;
     this.outboxFailures = 0;
     this.outboxRetryAt = 0;
+    this.lastOutboxFlushStartedAt = 0;
     this.livePublishInFlight = null;
     this.livePublishRequested = false;
     this.livePublishForce = false;
     this.livePublishTimer = null;
+    this.lastLivePublishStartedAt = 0;
     this.heartbeatInFlight = null;
     this.heartbeatFailures = 0;
     this.heartbeatRetryAt = 0;
@@ -516,10 +530,22 @@ export class SupabaseSync {
   scheduleLivePublish({ delayMs = 1_000 } = {}) {
     if (!this.isConfigured() || !this.store.isActive()) return null;
     if (this.livePublishTimer) return this.livePublishTimer;
+    const waitMs = pacedDelayMs(
+      this.lastLivePublishStartedAt,
+      this.config.publicLiveIntervalMs ?? DEFAULT_SEND_INTERVAL_MS,
+      delayMs,
+    );
     this.livePublishTimer = setTimeout(() => {
       this.livePublishTimer = null;
-      void this.publishLiveSnapshot().catch(() => null);
-    }, Math.max(0, Number(delayMs) || 0));
+      // A forced publication (after a backup) may still be running: count the
+      // interval from it instead of sending again right behind it.
+      if (this.livePublishInFlight) {
+        void this.livePublishInFlight.catch(() => null).finally(() => this.scheduleLivePublish());
+        return;
+      }
+      void this.publishLiveSnapshot().catch((error) => console.error('[public-live]', error?.message || String(error)));
+    }, waitMs);
+    this.livePublishTimer.unref?.();
     return this.livePublishTimer;
   }
 
@@ -535,6 +561,7 @@ export class SupabaseSync {
     const lastVersion = Number(this.store.getMeta('last_public_live_version', '0')) || 0;
     if (!force && current.version <= lastVersion) return { published: false, reason: 'unchanged', version: current.version };
     if (!this.epoch) this.epoch = Number(this.store.getMeta('primary_epoch', '0')) || null;
+    this.lastLivePublishStartedAt = Date.now();
     const out = await this.rpc('flbp_local_publish_live_data_plane', {
       p_workspace_id: this.config.workspaceId,
       p_node_id: this.nodeId,
@@ -562,6 +589,7 @@ export class SupabaseSync {
     this.cancelScheduledOutboxSync();
     this.syncRequested = true;
     if (this.syncInFlight) return this.syncInFlight;
+    this.lastOutboxFlushStartedAt = Date.now();
     this.syncInFlight = Promise.resolve()
       .then(async () => {
         while (this.syncRequested) {
@@ -576,9 +604,12 @@ export class SupabaseSync {
       .finally(() => {
         this.syncInFlight = null;
         // Una commit può arrivare tra l'ultimo controllo e il finally. Passare
-        // dallo scheduler conserva il backoff quando Supabase non risponde.
-        if (this.syncRequested || this.store.pendingOutboxCount() > 0) {
+        // dallo scheduler conserva il backoff quando Supabase non risponde e,
+        // per le commit normali, l'intervallo minimo tra un invio e l'altro.
+        if (this.syncRequested) {
           queueMicrotask(() => this.scheduleOutboxSync({ immediate: true }));
+        } else if (this.store.pendingOutboxCount() > 0) {
+          queueMicrotask(() => this.scheduleOutboxSync());
         }
       });
     return this.syncInFlight;
@@ -602,12 +633,15 @@ export class SupabaseSync {
     const shouldFlushNow = immediate
       || stats.count >= (this.config.outboxBatchMaxOperations || 25)
       || stats.bytes >= (this.config.outboxBatchMaxBytes || 512 * 1024);
-    if (shouldFlushNow || this.syncInFlight) return this.flushOutboxNow();
+    if (shouldFlushNow) return this.flushOutboxNow();
+    // The upload already running drains every pending row before it ends.
+    if (this.syncInFlight) return this.syncInFlight;
     if (!this.syncTimer) {
+      const intervalMs = this.config.outboxFlushIntervalMs ?? DEFAULT_SEND_INTERVAL_MS;
       this.syncTimer = setTimeout(() => {
         this.syncTimer = null;
         void this.flushOutboxNow();
-      }, this.config.outboxFlushIntervalMs || 15_000);
+      }, pacedDelayMs(this.lastOutboxFlushStartedAt, intervalMs, Math.min(OUTBOX_DEBOUNCE_MS, intervalMs)));
       this.syncTimer.unref?.();
     }
     return null;
