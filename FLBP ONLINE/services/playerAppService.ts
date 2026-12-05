@@ -982,6 +982,7 @@ export const updatePlayerPreviewAccountAdmin = (
     firstName?: string;
     lastName?: string;
     birthDate?: string;
+    canonicalPlayerId?: string;
   }
 ): PlayerPreviewAccount => {
   const accountId = String(accountIdRaw || '').trim();
@@ -1013,7 +1014,7 @@ export const updatePlayerPreviewAccountAdmin = (
       firstName,
       lastName,
       birthDate,
-      canonicalPlayerId: getPlayerKey(fullName, pickPlayerIdentityValue(birthDate)),
+      canonicalPlayerId: input.canonicalPlayerId?.trim() || getPlayerKey(fullName, pickPlayerIdentityValue(birthDate)),
       canonicalPlayerName: fullName,
       createdAt: previous?.createdAt || now,
       updatedAt: now,

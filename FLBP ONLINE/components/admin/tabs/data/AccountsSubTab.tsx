@@ -1,7 +1,8 @@
 import React from 'react';
 import type { AppState } from '../../../../services/storageService';
+import { accountGroupId, planAccountIntegration } from '../../../../services/playerAccountIntegration';
 import { BirthDateInput } from '../../BirthDateInput';
-import { formatBirthDateDisplay, normalizeBirthDateInput } from '../../../../services/playerIdentity';
+import { formatBirthDateDisplay, resolvePlayerKey } from '../../../../services/playerIdentity';
 import {
   PLAYER_APP_CHANGE_EVENT,
   buildPlayerAccountAdminRowFromLive,
@@ -17,6 +18,7 @@ import {
   buildPlayerAccountMergeSuggestions,
   buildPlayerRegistrationAliasSuggestions,
   buildPlayerAccountAliasTargetProfilePayload,
+  getPlayerAccountAliasIgnoreKey,
   ignorePlayerAccountAliasSuggestion,
   shouldSyncAccountCanonicalAfterAliasMerge,
   type PlayerAccountAliasReason,
@@ -160,11 +162,6 @@ interface AccountListGroup {
   isAdmin: boolean;
 }
 
-const getAccountGroupId = (row: AccountAdminRow) => {
-  const canonicalPlayerId = String(row.canonicalPlayerId || '').trim();
-  return canonicalPlayerId ? `canonical:${canonicalPlayerId}` : `account:${row.id}`;
-};
-
 const splitLinkedPlayerName = (linkedPlayerName?: string | null) => {
   const parts = String(linkedPlayerName || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length < 2) {
@@ -219,10 +216,10 @@ const compareAccountRows = (left: AccountAdminRow, right: AccountAdminRow) => {
   return left.email.localeCompare(right.email, 'it', { sensitivity: 'base' });
 };
 
-const buildAccountGroups = (rows: AccountAdminRow[]): AccountListGroup[] => {
+const buildAccountGroups = (state: AppState, rows: AccountAdminRow[]): AccountListGroup[] => {
   const groups = new Map<string, AccountAdminRow[]>();
   rows.forEach((row) => {
-    const groupId = getAccountGroupId(row);
+    const groupId = accountGroupId(state, row);
     const bucket = groups.get(groupId) || [];
     bucket.push(row);
     groups.set(groupId, bucket);
@@ -390,10 +387,10 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
 
   const rows = React.useMemo(
     () => [...remoteRows, ...listPlayerPreviewAccountsAdminRows(state)],
-    [remoteRows, state]
+    [remoteRows, state, refreshNonce]
   );
 
-  const accountGroups = React.useMemo(() => buildAccountGroups(rows), [rows]);
+  const accountGroups = React.useMemo(() => buildAccountGroups(state, rows), [state, rows]);
 
   const accountMergeSuggestionMap = React.useMemo(
     () => new Map(rows.map((row) => [row.id, buildPlayerAccountMergeSuggestions(rows, row)])),
@@ -401,7 +398,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
   );
 
   const accountAliasSuggestionMap = React.useMemo(
-    () => new Map(rows.map((row) => [row.id, buildPlayerAccountAliasSuggestions(state, row).slice(0, 6)])),
+    () => new Map(rows.map((row) => [row.id, buildPlayerAccountAliasSuggestions(state, row)])),
     [rows, state]
   );
 
@@ -410,7 +407,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
       new Map<string, PlayerRegistrationAliasSuggestion[]>(
         rows.map((row) => {
           const { firstName, lastName } = splitLinkedPlayerName(row.linkedPlayerName);
-          const canonicalPlayerId = String(row.canonicalPlayerId || '').trim();
+          const canonicalPlayerId = resolvePlayerKey(state, row.canonicalPlayerId || '');
           if (!firstName || !lastName) {
             return [row.id, []];
           }
@@ -419,49 +416,45 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
             lastName,
             birthDate: row.birthDate || '',
           })
-            .filter((suggestion) => suggestion.candidatePlayerId !== canonicalPlayerId)
-            .slice(0, 6);
+            .filter((suggestion) => resolvePlayerKey(state, suggestion.candidatePlayerId) !== canonicalPlayerId
+              && !state.playerAccountAliasIgnores?.[getPlayerAccountAliasIgnoreKey(row.id, suggestion.candidatePlayerId)]);
           return [row.id, suggestions];
         })
       ),
     [rows, state]
   );
 
-  const aliasCandidateIds = React.useMemo(
-    () => new Set(
-      accountGroups
-        .filter((group) => {
-          const memberIds = new Set(group.rows.map((row) => row.id));
-          const hasAccountMergeSuggestion = group.rows.some((row) =>
-            (accountMergeSuggestionMap.get(row.id) || []).some((suggestion) => !memberIds.has(suggestion.candidateAccountId))
-          );
-          const hasHistoricalAliasSuggestion = group.rows.some(
-            (row) => (historicalAliasSuggestionMap.get(row.id) || []).length > 0
-          );
-          const hasAccountAliasSuggestion = group.rows.some(
-            (row) => (accountAliasSuggestionMap.get(row.id) || []).length > 0
-          );
-          return hasAccountMergeSuggestion || hasHistoricalAliasSuggestion || hasAccountAliasSuggestion;
-        })
-        .map((group) => group.id)
-    ),
-    [accountGroups, accountMergeSuggestionMap, accountAliasSuggestionMap, historicalAliasSuggestionMap]
-  );
-
-  const mergeRequestGroupIds = React.useMemo(
-    () => new Set(
-      accountGroups
-        .filter((group) => remoteMergeRequests.some((request) => groupMatchesMergeRequest(group, request)))
-        .map((group) => group.id)
-    ),
-    [accountGroups, remoteMergeRequests]
-  );
+  const groupReviews = React.useMemo(() => new Map(accountGroups.map(group => {
+    const members = new Set(group.rows.map(row => row.id));
+    const aliases = new Map<string, ReturnType<typeof buildPlayerAccountAliasSuggestions>[number]>();
+    const historical = new Map<string, PlayerRegistrationAliasSuggestion>();
+    const integrations = new Map<string, AccountMergeSuggestion>();
+    for (const row of group.rows) {
+      for (const item of accountAliasSuggestionMap.get(row.id) || []) {
+        if (!aliases.has(item.candidatePlayerId)) aliases.set(item.candidatePlayerId, item);
+      }
+      for (const item of historicalAliasSuggestionMap.get(row.id) || []) historical.set(item.candidatePlayerId, item);
+      for (const item of accountMergeSuggestionMap.get(row.id) || []) {
+        const id = item.candidateAccountId;
+        if (!members.has(id)) integrations.set(id, mergeAccountSuggestions(integrations.get(id), item));
+      }
+    }
+    for (const key of aliases.keys()) historical.delete(key);
+    const requests = remoteMergeRequests.filter(request => groupMatchesMergeRequest(group, request));
+    return [group.id, {
+      aliases: [...aliases.values()], historical: [...historical.values()], integrations: [...integrations.values()],
+      requests, aliasCount: aliases.size + historical.size,
+    }] as const;
+  })), [accountGroups, accountAliasSuggestionMap, historicalAliasSuggestionMap, accountMergeSuggestionMap, remoteMergeRequests]);
+  const reviewCount = [...groupReviews.values()].filter(r => r.aliasCount || r.integrations.length || r.requests.length).length;
+  const requestCount = [...groupReviews.values()].filter(r => r.requests.length).length;
 
   const filteredGroups = React.useMemo(() => {
     const needle = search.trim().toLowerCase();
     return accountGroups.filter((group) => {
-      if (filter === 'alias_candidates' && !aliasCandidateIds.has(group.id)) return false;
-      if (filter === 'merge_requests' && !mergeRequestGroupIds.has(group.id)) return false;
+      const review = groupReviews.get(group.id)!;
+      if (filter === 'alias_candidates' && !(review.aliasCount || review.integrations.length || review.requests.length)) return false;
+      if (filter === 'merge_requests' && !review.requests.length) return false;
       if (filter !== 'all' && filter !== 'alias_candidates' && filter !== 'merge_requests' && !(group.providerOrigins || [group.primaryRow.origin]).includes(filter)) return false;
       if (!needle) return true;
       const haystack = [
@@ -474,11 +467,11 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [accountGroups, filter, search, aliasCandidateIds, mergeRequestGroupIds]);
+  }, [accountGroups, filter, search, groupReviews]);
 
   const selectedGroup = React.useMemo(() => {
     if (!filteredGroups.length) return null;
-    return filteredGroups.find((group) => group.id === selectedId) || filteredGroups[0] || null;
+    return filteredGroups.find((group) => group.rows.some(row => row.id === selectedId)) || filteredGroups[0] || null;
   }, [filteredGroups, selectedId]);
 
   const selectedRow = React.useMemo(() => selectedGroup?.primaryRow || null, [selectedGroup]);
@@ -524,8 +517,8 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
       setSelectedId('');
       return;
     }
-    if (selectedGroup.id !== selectedId) {
-      setSelectedId(selectedGroup.id);
+    if (!selectedGroup.rows.some(row => row.id === selectedId)) {
+      setSelectedId(selectedGroup.primaryRow.id);
     }
   }, [selectedGroup, selectedId]);
 
@@ -547,47 +540,12 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
       setFirstName('');
     }
     setBirthDate(formatBirthDateDisplay(selectedRow.birthDate || ''));
-    setFeedback(null);
   }, [selectedRow?.id, selectedRow?.email, selectedRow?.linkedPlayerName, selectedRow?.birthDate]);
 
-  const aliasSuggestions = React.useMemo(() => {
-    if (!selectedRow || !selectedRow.canonicalPlayerId || !selectedRow.linkedPlayerName) return [];
-    return accountAliasSuggestionMap.get(selectedRow.id) || [];
-  }, [accountAliasSuggestionMap, selectedRow]);
-
-  const historicalAliasSuggestions = React.useMemo(() => {
-    if (!selectedGroup) return [];
-    const actionableCandidateIds = new Set(aliasSuggestions.map((suggestion) => suggestion.candidatePlayerId));
-    const collected = new Map<string, PlayerRegistrationAliasSuggestion>();
-    selectedGroup.rows.forEach((row) => {
-      (historicalAliasSuggestionMap.get(row.id) || []).forEach((suggestion) => {
-        if (actionableCandidateIds.has(suggestion.candidatePlayerId)) return;
-        if (!collected.has(suggestion.candidatePlayerId)) {
-          collected.set(suggestion.candidatePlayerId, suggestion);
-        }
-      });
-    });
-    return Array.from(collected.values()).slice(0, 6);
-  }, [aliasSuggestions, historicalAliasSuggestionMap, selectedGroup]);
-
-  const accountMergeSuggestions = React.useMemo(
-    () => {
-      if (!selectedGroup) return [];
-      const memberIds = new Set(selectedGroup.rows.map((row) => row.id));
-      const suggestions = new Map<string, AccountMergeSuggestion>();
-      selectedGroup.rows.forEach((row) => {
-        (accountMergeSuggestionMap.get(row.id) || []).forEach((suggestion) => {
-          if (memberIds.has(suggestion.candidateAccountId)) return;
-          suggestions.set(
-            suggestion.candidateAccountId,
-            mergeAccountSuggestions(suggestions.get(suggestion.candidateAccountId), suggestion)
-          );
-        });
-      });
-      return Array.from(suggestions.values()).slice(0, 6);
-    },
-    [selectedGroup, accountMergeSuggestionMap]
-  );
+  const review = selectedGroup && groupReviews.get(selectedGroup.id);
+  const aliasSuggestions = review?.aliases || [];
+  const historicalAliasSuggestions = review?.historical || [];
+  const accountMergeSuggestions = review?.integrations || [];
 
   const relatedAccountRows = React.useMemo(() => {
     if (!selectedGroup || !selectedRow) return [];
@@ -616,10 +574,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
     return Array.from(deduped.values());
   }, [relatedAccountRows, selectedRow]);
 
-  const selectedMergeRequests = React.useMemo(() => {
-    if (!selectedRow || !selectedGroup) return [];
-    return remoteMergeRequests.filter((request) => groupMatchesMergeRequest(selectedGroup, request));
-  }, [selectedGroup, remoteMergeRequests, selectedRow]);
+  const selectedMergeRequests = review?.requests || [];
 
   const saveSelected = async () => {
     if (!selectedRow || !selectedGroup) return;
@@ -646,6 +601,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
             firstName: identity.firstName,
             lastName: identity.lastName,
             birthDate: identity.birthDate,
+            canonicalPlayerId: identity.canonicalPlayerId,
           });
         }
       }
@@ -757,13 +713,8 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
 
   const applyIdentityToAccount = async (
     row: (typeof rows)[number],
-    canonicalPlayerName: string,
-    birthDateValue: string
+    payload: ReturnType<typeof planAccountIntegration>['target']
   ) => {
-    const payload = buildPlayerAccountAliasTargetProfilePayload(canonicalPlayerName, birthDateValue);
-    if (!payload.firstName || !payload.lastName || !payload.birthDate) {
-      throw new Error('Per integrare gli account serve un profilo con nome, cognome e data di nascita validi.');
-    }
     if (row.mode === 'live') {
       await pushAdminPlayerAppProfile({
         userId: row.id,
@@ -780,67 +731,32 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
       firstName: payload.firstName,
       lastName: payload.lastName,
       birthDate: payload.birthDate,
+      canonicalPlayerId: payload.canonicalPlayerId,
     });
   };
 
+  const [integratingId, setIntegratingId] = React.useState<string | null>(null);
+  const integrationLock = React.useRef(false);
+  const feedbackRef = React.useRef<HTMLDivElement>(null);
+  const showIntegrationResult = (result: NonNullable<typeof feedback>) => {
+    setFeedback(result);
+    requestAnimationFrame(() => feedbackRef.current?.scrollIntoView({ block: 'center' }));
+  };
   const integrateSelectedWithAccount = async (candidateAccountId: string) => {
-    if (!selectedRow) return;
-    const candidateRow = rows.find((row) => row.id === candidateAccountId);
-    if (!candidateRow) {
-      setFeedback({ tone: 'error', message: 'Account candidato non trovato.' });
-      return;
-    }
-
+    if (!selectedRow || integrationLock.current) return;
+    const candidateRow = rows.find(row => row.id === candidateAccountId);
+    if (!candidateRow) return;
+    integrationLock.current = true;
+    setIntegratingId(candidateAccountId);
     try {
-      const selectedIdentity = {
-        canonicalPlayerName: String(selectedRow.linkedPlayerName || '').trim(),
-        birthDate: normalizeBirthDateInput(selectedRow.birthDate || undefined) || '',
-        score:
-          (selectedRow.linkedPlayerName ? 3 : 0)
-          + (normalizeBirthDateInput(selectedRow.birthDate || undefined) ? 3 : 0)
-          + (selectedRow.canonicalPlayerId ? 2 : 0)
-          + (selectedRow.hasProfile ? 1 : 0)
-          + (selectedRow.totalTitles > 0 || selectedRow.totalCanestri > 0 || selectedRow.totalSoffi > 0 ? 1 : 0),
-      };
-      const candidateIdentity = {
-        canonicalPlayerName: String(candidateRow.linkedPlayerName || '').trim(),
-        birthDate: normalizeBirthDateInput(candidateRow.birthDate || undefined) || '',
-        score:
-          (candidateRow.linkedPlayerName ? 3 : 0)
-          + (normalizeBirthDateInput(candidateRow.birthDate || undefined) ? 3 : 0)
-          + (candidateRow.canonicalPlayerId ? 2 : 0)
-          + (candidateRow.hasProfile ? 1 : 0)
-          + (candidateRow.totalTitles > 0 || candidateRow.totalCanestri > 0 || candidateRow.totalSoffi > 0 ? 1 : 0),
-      };
-
-      const master =
-        candidateIdentity.score > selectedIdentity.score
-          ? candidateIdentity
-          : selectedIdentity.score > candidateIdentity.score
-            ? selectedIdentity
-            : candidateRow.totalTitles + candidateRow.totalCanestri + candidateRow.totalSoffi
-                > selectedRow.totalTitles + selectedRow.totalCanestri + selectedRow.totalSoffi
-              ? candidateIdentity
-              : selectedIdentity;
-
-      if (!master.canonicalPlayerName || !master.birthDate) {
-        throw new Error('Per integrare due account serve almeno un profilo con giocatore collegato e data di nascita valida.');
+      if (accountGroupId(state, selectedRow) === accountGroupId(state, candidateRow)) {
+        showIntegrationResult({ tone: 'success', message: t('data_accounts_merge_already_integrated') });
+        return;
       }
-
-      const currentSelectedBirthDate = normalizeBirthDateInput(selectedRow.birthDate || undefined) || '';
-      const currentCandidateBirthDate = normalizeBirthDateInput(candidateRow.birthDate || undefined) || '';
-      const selectedAligned =
-        String(selectedRow.linkedPlayerName || '').trim() === master.canonicalPlayerName
-        && currentSelectedBirthDate === master.birthDate;
-      const candidateAligned =
-        String(candidateRow.linkedPlayerName || '').trim() === master.canonicalPlayerName
-        && currentCandidateBirthDate === master.birthDate;
-
-      if (!selectedAligned) {
-        await applyIdentityToAccount(selectedRow, master.canonicalPlayerName, master.birthDate);
-      }
-      if (!candidateAligned) {
-        await applyIdentityToAccount(candidateRow, master.canonicalPlayerName, master.birthDate);
+      const { target, changes, missing } = planAccountIntegration(state, selectedRow, candidateRow);
+      if (missing) throw new Error(t(missing));
+      for (const row of changes) {
+        await applyIdentityToAccount(row, target);
       }
 
       const liveRowsToPromote = [selectedRow, candidateRow].filter(
@@ -855,7 +771,6 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
         }
       }
 
-      const masterPayload = buildPlayerAccountAliasTargetProfilePayload(master.canonicalPlayerName, master.birthDate);
       const relatedIds = new Set([selectedRow.id, candidateRow.id]);
       const relatedEmails = new Set(
         [selectedRow.email, candidateRow.email]
@@ -870,24 +785,27 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
           const requesterCanonicalId = String(request.requester_canonical_player_id || '').trim();
           return relatedIds.has(requesterUserId)
             || relatedEmails.has(requesterEmail)
-            || candidatePlayerId === masterPayload.canonicalPlayerId
-            || requesterCanonicalId === masterPayload.canonicalPlayerId;
+            || candidatePlayerId === target.canonicalPlayerId
+            || requesterCanonicalId === target.canonicalPlayerId;
         })
         .map((request) => request.id);
 
       if (relevantRequestIds.length) {
-        await Promise.allSettled(
+        await Promise.all(
           relevantRequestIds.map((requestId) =>
             setAdminPlayerAccountMergeRequestStatus({ requestId, status: 'resolved' })
           )
         );
+        setRemoteMergeRequests(current => current.filter(request => !relevantRequestIds.includes(request.id)));
       }
 
-      setFeedback({
+      const updatedIds = new Set(changes.map(row => row.id));
+      setRemoteRows(current => current.map(row => updatedIds.has(row.id)
+        ? { ...row, linkedPlayerName: target.canonicalPlayerName, birthDate: target.birthDate, canonicalPlayerId: target.canonicalPlayerId, hasProfile: true }
+        : row));
+      showIntegrationResult({
         tone: 'success',
-        message: selectedAligned && candidateAligned
-          ? t('data_accounts_merge_already_integrated')
-          : relevantRequestIds.length
+        message: relevantRequestIds.length
             ? shouldPropagateAdminRole
               ? t('data_accounts_merge_integrated_admin_requests_done')
               : t('data_accounts_merge_integrated_requests_done')
@@ -895,9 +813,12 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
               ? t('data_accounts_merge_integrated_admin_done')
               : t('data_accounts_merge_integrated_done'),
       });
-      setRefreshNonce((value) => value + 1);
     } catch (error: any) {
-      setFeedback({ tone: 'error', message: String(error?.message || error || t('player_area_preview_error')) });
+      showIntegrationResult({ tone: 'error', message: String(error?.message || error || t('player_area_preview_error')) });
+    } finally {
+      integrationLock.current = false;
+      setIntegratingId(null);
+      setRefreshNonce(value => value + 1);
     }
   };
 
@@ -919,24 +840,28 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
     }
   };
 
-  const ignoreAliasSuggestion = (suggestionId: string) => {
-    setState(ignorePlayerAccountAliasSuggestion(state, { id: suggestionId }));
+  const ignoreAliasSuggestion = (candidatePlayerId: string) => {
+    if (!selectedGroup) return;
+    const next = selectedGroup.rows.reduce((current, row) => ignorePlayerAccountAliasSuggestion(current, {
+      id: getPlayerAccountAliasIgnoreKey(row.id, candidatePlayerId),
+    }), state);
+    setState(next);
     setFeedback({ tone: 'success', message: t('data_accounts_alias_ignore_done') });
   };
 
   const [notifyingSuggestionId, setNotifyingSuggestionId] = React.useState<string | null>(null);
 
   const notifyAliasSuggestion = async (suggestionId: string) => {
-    if (!selectedRow || selectedRow.mode !== 'live' || !selectedRow.id) {
+    const suggestion = aliasSuggestions.find(item => item.id === suggestionId);
+    const sourceRow = rows.find(row => row.id === suggestion?.accountId);
+    if (!suggestion || sourceRow?.mode !== 'live') {
       setFeedback({ tone: 'error', message: 'Notifica disponibile solo per account live.' });
       return;
     }
-    const suggestion = aliasSuggestions.find((row) => row.id === suggestionId);
-    if (!suggestion) return;
     setNotifyingSuggestionId(suggestionId);
     try {
       const result = await dispatchPlayerAliasAlert({
-        targetUserId: selectedRow.id,
+        targetUserId: sourceRow.id,
         candidatePlayerName: suggestion.candidateDisplayName,
         tournamentName: state.tournament?.name || '',
       });
@@ -961,9 +886,9 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
   };
 
   const mergeAliasSuggestion = async (suggestionId: string) => {
-    if (!selectedRow) return;
     const suggestion = aliasSuggestions.find((row) => row.id === suggestionId);
-    if (!suggestion) return;
+    const selectedRow = rows.find(row => row.id === suggestion?.accountId);
+    if (!suggestion || !selectedRow) return;
 
     const confirmMessage =
       suggestion.mergeMode === 'candidate_into_account'
@@ -1002,6 +927,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
             firstName: nextPayload.firstName,
             lastName: nextPayload.lastName,
             birthDate: nextPayload.birthDate || '',
+            canonicalPlayerId: mergeResult.nextCanonicalPlayerId,
           });
         }
       }
@@ -1055,7 +981,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
       </div>
 
       {feedback ? (
-        <div className={`${cardClass} ${feedback.tone === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>
+        <div ref={feedbackRef} role="status" className={`${cardClass} ${feedback.tone === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>
           <div className="text-sm font-bold">{feedback.message}</div>
         </div>
       ) : null}
@@ -1074,6 +1000,10 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
             </div>
           </div>
 
+          {reviewCount > 0 && <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-800">
+            {t('data_accounts_review_summary').replace('{count}', String(reviewCount))}
+            <button type="button" className="rounded-xl border border-rose-300 px-3 py-2 text-rose-800" onClick={() => setFilter('alias_candidates')}>{t('data_accounts_review_only')}</button>
+          </div>}
           <div className="space-y-3">
             <input
               value={search}
@@ -1109,7 +1039,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
                     : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
                 }`}
               >
-                {`${originLabel(t, 'alias_candidates')} ${aliasCandidateIds.size}`}
+                {`${originLabel(t, 'alias_candidates')} ${reviewCount}`}
               </button>
               <button
                 type="button"
@@ -1120,7 +1050,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
                     : 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
                 }`}
               >
-                {`${originLabel(t, 'merge_requests')} ${mergeRequestGroupIds.size}`}
+                {`${originLabel(t, 'merge_requests')} ${requestCount}`}
               </button>
             </div>
           </div>
@@ -1129,11 +1059,12 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
             {filteredGroups.length ? (
               filteredGroups.map((group) => {
                 const active = selectedGroup?.id === group.id;
+                const counts = groupReviews.get(group.id)!;
                 return (
                   <button
                     key={group.id}
                     type="button"
-                    onClick={() => setSelectedId(group.id)}
+                    onClick={() => { setSelectedId(group.primaryRow.id); setFeedback(null); }}
                     className={`w-full rounded-2xl border px-4 py-3 text-left transition ${
                       active
                         ? 'border-blue-300 bg-blue-50 shadow-sm shadow-blue-100'
@@ -1172,13 +1103,16 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
                           </div>
                         ))}
                       </div>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <div className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-black text-slate-700">
-                    {group.rows.length === 1
-                      ? t('data_accounts_linked_accounts_count_one')
-                      : t('data_accounts_linked_accounts_count_many').replace('{count}', String(group.rows.length))}
-                        </div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <div className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-black text-slate-700">
+                        {group.rows.length === 1
+                          ? t('data_accounts_linked_accounts_count_one')
+                          : t('data_accounts_linked_accounts_count_many').replace('{count}', String(group.rows.length))}
                       </div>
+                      {counts.aliasCount > 0 && <span className="rounded-full bg-rose-100 px-2 py-1 text-xs font-bold text-rose-800">{t('data_accounts_badge_alias')} ({counts.aliasCount})</span>}
+                      {counts.integrations.length > 0 && <span className="rounded-full bg-sky-100 px-2 py-1 text-xs font-bold text-sky-800">{t('data_accounts_badge_integrate')} ({counts.integrations.length})</span>}
+                      {counts.requests.length > 0 && <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">{t('data_accounts_badge_request')} ({counts.requests.length})</span>}
                     </div>
                     <div className="mt-3 grid gap-2 text-xs font-bold text-slate-600 md:grid-cols-3">
                       <div>{t('data_accounts_linked_player')}: {group.linkedPlayerName || t('data_accounts_no_player')}</div>
@@ -1424,10 +1358,12 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
                         <div className="mt-4 flex gap-2 flex-wrap">
                           <button
                             type="button"
+                            disabled={integratingId !== null}
+                            aria-busy={integratingId === suggestion.candidateAccountId}
                             onClick={() => void integrateSelectedWithAccount(suggestion.candidateAccountId)}
                             className="inline-flex items-center justify-center rounded-xl border border-rose-600 bg-rose-600 px-4 py-2.5 text-sm font-black text-white transition hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
                           >
-                            {t('data_accounts_integrate_account')}
+                            {integratingId === suggestion.candidateAccountId ? t('data_accounts_integrating') : t('data_accounts_integrate_account')}
                           </button>
                         </div>
                       </div>
@@ -1497,7 +1433,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
                           >
                             {t('data_accounts_alias_merge')}
                           </button>
-                          {selectedRow?.mode === 'live' && (
+                          {selectedLiveRows.some(row => row.id === suggestion.accountId) && (
                             <button
                               type="button"
                               disabled={notifyingSuggestionId === suggestion.id}
@@ -1510,7 +1446,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
                           )}
                           <button
                             type="button"
-                            onClick={() => ignoreAliasSuggestion(suggestion.id)}
+                            onClick={() => ignoreAliasSuggestion(suggestion.candidatePlayerId)}
                             className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
                           >
                             {t('data_accounts_alias_ignore')}

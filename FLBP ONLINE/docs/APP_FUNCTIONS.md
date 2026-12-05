@@ -40,7 +40,8 @@ Questo file descrive **cosa fa l’app e come lavora**, collegando ogni macro-fu
 
 - `player_area` ora segnala in modo persistente anche agli account gia' loggati le possibili corrispondenze con giocatori storici, usando la stessa logica alias gia' impiegata in registrazione.
 - Il prompt alias lato account supporta selezione multipla: l'utente puo' inviare una o piu' segnalazioni di merge agli admin oppure marcare le corrispondenze come `non sono io`, senza dover ripetere la stessa risposta a ogni accesso.
-- `Gestione dati -> Account giocatori` include ora il filtro `Segnalazioni`, che raccoglie le richieste di merge inviate dagli utenti, oltre a una vista separata delle corrispondenze storiche automatiche rilevate dal sistema alias.
+- In **Gestione dati → Account giocatori**, ogni gruppo mostra i conteggi di alias storici distinti, account da integrare e segnalazioni pendenti. **Da verificare** include tutte e tre le categorie. **Segnalazioni** filtra le richieste inviate dai giocatori.
+- **Integra account** allinea nome, data e chiave giocatore alla chiave storica risolta dell’account principale. I profili live e anteprima collegati allo stesso giocatore compaiono in un’unica voce. L’esito appare dopo il salvataggio.
 - Le nuove stringhe UI per alias/segnalazioni sono state riallineate in tutte le lingue supportate, sia in `FLBP ONLINE` sia in `FLBP LOCALE`.
 
 ## Aggiornamento 2026-09-03

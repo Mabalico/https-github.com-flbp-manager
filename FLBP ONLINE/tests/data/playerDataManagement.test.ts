@@ -1,3 +1,4 @@
+import { accountGroupId, planAccountIntegration } from '../../services/playerAccountIntegration';
 import { registerEditionManagementCases } from './editionManagementCases';
 import { registerStateConflictMergeCases } from './stateConflictMergeCases';
 import { registerDraftIntegrationRecoveryCases } from './draftIntegrationRecoveryCases';
@@ -990,6 +991,22 @@ defineCase('final group awards: the team that wins the final tie-break is the wi
   const { tournament, teams, matches, tieBreak } = buildTiedFinalGroupTournament();
   assertEqual(getAwardWinnerName(buildTournamentAwards(tournament, [...matches, tieBreak('finished', 'F2')], teams)), 'Team F2');
   assertEqual(getAwardWinnerName(buildTournamentAwards(tournament, [...matches, tieBreak('finished', 'F1')], teams)), 'Team F1');
+});
+
+defineCase('Integra account preserves the resolved historical key for identical live profiles', () => {
+  const state = coerceAppState({ playerAliases: { old: 'historical' } });
+  const primary = { id: 'a', mode: 'live', canonicalPlayerId: 'old', linkedPlayerName: 'Prisma Alba', birthDate: '2000-01-03' };
+  const other = { ...primary, id: 'b', canonicalPlayerId: 'other' };
+  assertOk(accountGroupId(state, primary) !== accountGroupId(state, other));
+  const plan = planAccountIntegration(state, primary, other);
+  assertEqual(plan.missing, null);
+  assertEqual(plan.target.canonicalPlayerId, 'historical');
+  assertEqual(plan.changes.length, 1);
+  assertEqual(plan.changes[0].id, other.id);
+  const updated = { ...other, canonicalPlayerId: plan.target.canonicalPlayerId };
+  assertEqual(accountGroupId(state, primary), accountGroupId(state, updated));
+  assertEqual(planAccountIntegration(state, primary, updated).changes.length, 0);
+  assertEqual(planAccountIntegration(state, primary, { ...other, canonicalPlayerId: '' }).changes.length, 1);
 });
 
 registerEditionManagementCases(defineCase);

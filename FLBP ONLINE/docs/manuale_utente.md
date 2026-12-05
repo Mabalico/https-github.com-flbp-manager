@@ -353,7 +353,8 @@ Sezione per consultare/modificare dati storici, archivi e integrazioni (es. hall
   - **Marcatori**: import/elenco integrazioni marcatori (se previsto dalla UI).
   - **Alias giocatori**: merge e gestione nomi duplicati.
     - Gli account giocatore che risultano compatibili con uno o piu' profili storici possono inviare una **segnalazione agli admin** direttamente dall'Area Giocatore.
-    - In **Account giocatori** e' disponibile anche il filtro **Segnalazioni**, che raccoglie le richieste di merge pendenti, mentre la vista alias continua a mostrare anche le corrispondenze automatiche rilevate dal sistema.
+    - In **Account giocatori**, i badge **Possibile alias**, **Da integrare** e **Segnalazione** indicano quanti elementi puoi verificare per ciascuna voce. Sopra la ricerca, **Mostra solo questi** apre la lista **Da verificare**. Il filtro **Segnalazioni** mostra solo i gruppi con richieste pendenti.
+    - Nel dettaglio, scegli **Integra account** per collegare il candidato allo stesso giocatore dell’account principale. Attendi il messaggio di esito. Nell’elenco **Tutti** rimane selezionato il gruppo con gli account collegati. In **Da verificare**, quando risolvi l’ultimo elemento di una voce, si apre la prossima voce disponibile. Le corrispondenze storiche automatiche sono informative.
   - **Persistenza e backup** separa le azioni rapide usate dall’operatore dagli strumenti tecnici avanzati; il flusso completo è descritto nella sezione successiva.
 - Eventuali campi mancanti possono essere indicati come **ND** (Non Disponibile) quando previsto dalla logica dati.
 
