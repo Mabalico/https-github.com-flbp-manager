@@ -25,8 +25,7 @@ const server = await createServer({
       if (regression === '--prove-fanta-regression' && file.endsWith('/FantaTeamBuilder.tsx')) {
         assert(source.includes('}, [accountId, sessionMode]);'));
         mutationApplied = true;
-        return source.replace('if (event.key === null || event.key === PLAYER_PRESENCE_KEY) refresh();', 'refresh();')
-          .replace("      setStep('info');", '')
+        return source.replace("      setStep('info');", '')
           .replace('}, [accountId, sessionMode]);', '}, [session]);');
       }
       if (regression === '--prove-edition-regression' && file.endsWith('/admin/tabs/DataTab.tsx')) {
@@ -128,13 +127,9 @@ try {
     await page.evaluate(() => { window.draftFixture.holdReads = true; localStorage.setItem('flbp_player_presence_v1', JSON.stringify({ accountId: 'account-b', mode: 'live' })); window.dispatchEvent(new Event('flbp-player-preview-change')); });
     await page.waitForFunction(() => window.draftFixture.pendingReads.length === 1);
     await page.evaluate(() => { localStorage.removeItem('flbp_player_presence_v1'); window.dispatchEvent(new StorageEvent('storage', { key: null })); });
-    await page.getByRole('button', { name: 'Inizia la selezione', exact: true }).waitFor();
+    await page.getByText('Caricamento builder...', { exact: true }).waitFor({ state: 'hidden' });
     await page.evaluate(() => window.draftFixture.pendingReads.splice(0).forEach(resolve => resolve()));
-    await page.getByRole('button', { name: 'Inizia la selezione', exact: true }).click();
-    assert.equal(await nameInput.inputValue(), '');
-    await nameInput.fill('Nuova squadra');
-    await chooseRoster.click();
-    assert(await page.getByText('Nessun giocatore selezionato.', { exact: true }).isVisible());
+    assert.equal(await page.getByRole('button', { name: /Inizia la selezione|Modifica la selezione/ }).count(), 0);
     pass('Fanta: logout clears prior identity; a delayed response from another account cannot restore it');
 
     const reviewSaved = async name => {

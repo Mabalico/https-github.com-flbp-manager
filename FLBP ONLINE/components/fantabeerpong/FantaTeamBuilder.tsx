@@ -1,15 +1,22 @@
 import React from 'react';
 import { useTranslation } from '../../App';
-import { ArrowLeft, ArrowRight, CheckCircle2, Search, Shield, Star, Wind, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Plus, Search, Shield, Star, Wind, Loader2 } from 'lucide-react';
 import { fetchFantaConfig, fetchFantaTeamById, fetchFantaTournamentTeams, fetchUserFantaTeam, saveFantaTeamWithResult } from '../../services/fantabeerpong/fantaSupabaseService';
-import { emitFantaAppChange, readPlayerPresenceSnapshot, PLAYER_APP_CHANGE_EVENT, PLAYER_PRESENCE_KEY } from '../../services/playerAppService';
+import { emitFantaAppChange, type PlayerPresenceSnapshot } from '../../services/playerAppService';
 import type { FantaBuilderPlayerOption, FantaBuilderTeamGroup, FantaPlayer, FantaLineupSlot, FantaConfig } from '../../services/fantabeerpong/types';
 import { FantaQuickHelp } from './FantaQuickHelp';
 import { panelClass } from './_shared';
 
-interface Props { onBack: () => void; onOpenRules: () => void; onOpenPlayerDetail?: (playerId: string) => void; }
+const roleButtonClass = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 py-2 text-xs font-bold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 enabled:active:translate-y-px';
 
-export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenPlayerDetail }) => {
+interface Props {
+  session: Pick<PlayerPresenceSnapshot, 'accountId' | 'mode'>;
+  onBack: () => void;
+  onOpenRules: () => void;
+  onOpenPlayerDetail?: (playerId: string) => void;
+}
+
+export const FantaTeamBuilder: React.FC<Props> = ({ session, onBack, onOpenRules, onOpenPlayerDetail }) => {
   const { t } = useTranslation();
 
   const statusLabel = (status: FantaBuilderPlayerOption['status']) =>
@@ -28,9 +35,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
   const [saving, setSaving] = React.useState(false);
   const [config, setConfig] = React.useState<FantaConfig | null>(null);
   const [availableTeams, setAvailableTeams] = React.useState<FantaBuilderTeamGroup[]>([]);
-  const [session, setSession] = React.useState(readPlayerPresenceSnapshot);
-  const accountId = session?.accountId || '';
-  const sessionMode = session?.mode || '';
+  const { accountId, mode: sessionMode } = session;
   const sessionIdentity = JSON.stringify([accountId, sessionMode]);
   const activeIdentity = React.useRef({ identity: sessionIdentity, generation: 0 });
   if (activeIdentity.current.identity !== sessionIdentity) {
@@ -39,20 +44,6 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
   const sessionGeneration = activeIdentity.current.generation;
   React.useEffect(() => () => { activeIdentity.current.generation++; }, []);
   const [loadedIdentity, setLoadedIdentity] = React.useState<string | null>(null);
-
-  // Keep session reactive: re-read whenever a player logs in/out.
-  React.useEffect(() => {
-    const refresh = () => setSession(readPlayerPresenceSnapshot());
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === PLAYER_PRESENCE_KEY) refresh();
-    };
-    window.addEventListener('storage', onStorage);
-    window.addEventListener(PLAYER_APP_CHANGE_EVENT, refresh as EventListener);
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener(PLAYER_APP_CHANGE_EVENT, refresh as EventListener);
-    };
-  }, []);
 
   const tournamentPlayers = React.useMemo(() => {
     const playersMap = new Map<string, FantaBuilderPlayerOption>();
@@ -78,15 +69,13 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
       if (cancelled) return;
       setAvailableTeams(teams);
 
-      if (accountId) {
-        const existing = await fetchUserFantaTeam(accountId);
-        if (cancelled) return;
-        if (existing) {
-          setTeamName(existing.team.name);
-          setSelectedIds(existing.roster.map(r => r.player_id));
-          setCaptainId(existing.roster.find(r => r.role === 'captain')?.player_id || '');
-          setDefenderIds(existing.roster.filter(r => r.role === 'defender').map(r => r.player_id));
-        }
+      const existing = await fetchUserFantaTeam(accountId);
+      if (cancelled) return;
+      if (existing) {
+        setTeamName(existing.team.name);
+        setSelectedIds(existing.roster.map(r => r.player_id));
+        setCaptainId(existing.roster.find(r => r.role === 'captain')?.player_id || '');
+        setDefenderIds(existing.roster.filter(r => r.role === 'defender').map(r => r.player_id));
       }
       setLoading(false);
       setLoadedIdentity(sessionIdentity);
@@ -164,10 +153,6 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
 
   const handleSave = async () => {
     if (!canSave || isReadOnly) return;
-    if (!session?.accountId) {
-      setInfo(t('fanta_login_required_save'), 'error');
-      return;
-    }
     setSaving(true);
     try {
       const lineup = selectedPlayers.map(p => {
@@ -342,11 +327,6 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                 <div className={`flex items-center gap-2 text-sm font-bold ${captainId ? 'text-emerald-700' : 'text-rose-600'}`}><CheckCircle2 className="h-4 w-4" /> {t('fanta_builder_check_captain')}</div>
                 <div className={`flex items-center gap-2 text-sm font-bold ${defenderIds.length === 2 ? 'text-emerald-700' : 'text-slate-400'}`}><CheckCircle2 className="h-4 w-4" /> {t('fanta_builder_check_defenders')}</div>
                 <div className={`flex items-center gap-2 text-sm font-bold ${teamNameOk ? 'text-emerald-700' : 'text-rose-600'}`}><CheckCircle2 className="h-4 w-4" /> {t('fanta_builder_team_name_label')}</div>
-                  {!session?.accountId && (
-                  <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-800">
-                    {t('fanta_builder_login_warning')}
-                  </div>
-                )}
               </div>
               {feedback && (
                 <div className={`mt-4 rounded-xl border px-3 py-2.5 text-xs font-bold ${feedback.tone === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>
@@ -461,8 +441,8 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
             </div>
             <div aria-live="polite" aria-atomic="true" className="mt-4 grid grid-cols-3 gap-2 text-center text-[10px] font-black uppercase tracking-wide">
               <div className={`rounded-xl border px-2 py-2 ${selectedIds.length === 4 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>{selectedIds.length}/4 {t('fanta_shell_players_short')}</div>
-              <div className={`rounded-xl border px-2 py-2 ${captainId ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>{t('fanta_role_captain')} {captainId ? 1 : 0}/1</div>
-              <div className={`rounded-xl border px-2 py-2 ${defenderIds.length === 2 ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>{t('fanta_defenders')} {defenderIds.length}/2</div>
+              <div className={`rounded-xl border px-2 py-2 ${captainId ? 'border-amber-500 bg-amber-100 text-amber-950' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>{t('fanta_role_captain')} {captainId ? 1 : 0}/1</div>
+              <div className={`rounded-xl border px-2 py-2 ${defenderIds.length === 2 ? 'border-sky-500 bg-sky-100 text-sky-950' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>{t('fanta_defenders')} {defenderIds.length}/2</div>
             </div>
             <button type="button" disabled={!rosterRulesOk || isReadOnly} onClick={() => setStep('review')} className="mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-slate-900 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg transition hover:bg-slate-800 disabled:opacity-50 disabled:grayscale disabled:shadow-none">{t('fanta_go_to_review')} <ArrowRight className="h-4 w-4" /></button>
           </div>
@@ -472,6 +452,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
               <div className="text-xl font-black tracking-tight text-slate-950">{t('fanta_provisional_roster')}</div>
               <div className="text-xs font-black uppercase tracking-widest text-slate-500">{selectedIds.length}/4</div>
             </div>
+            {selectedPlayers.length > 0 && !isReadOnly && <p className="mt-1 text-sm font-semibold text-slate-600">{t('fanta_choose_role_hint')}</p>}
             <div className="mt-4 space-y-3">
               {selectedPlayers.map((player) => {
                 const isCaptain = captainId === player.id;
@@ -483,8 +464,16 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                         <button type="button" onClick={() => onOpenPlayerDetail?.(player.id)} className="text-left text-sm font-black text-slate-950 transition hover:text-beer-700 truncate block w-full">{player.playerName}</button>
                         <div className="mt-0.5 text-xs font-bold text-slate-500 truncate">{player.realTeamName}</div>
                         <div className="mt-3 flex flex-wrap gap-2">
-                          <button type="button" onClick={() => assignCaptain(player.id)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-wide transition-colors ${isCaptain ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}><Star className="h-3.5 w-3.5" />{t('fanta_role_captain')}</button>
-                          <button type="button" onClick={() => toggleDefender(player.id)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-wide transition-colors ${isDefender ? 'border-sky-200 bg-sky-50 text-sky-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}><Wind className="h-3.5 w-3.5" />{t('fanta_role_defender')}</button>
+                          <button type="button" aria-pressed={isCaptain} disabled={isReadOnly} onClick={() => assignCaptain(player.id)}
+                            className={`${roleButtonClass} ${isCaptain ? 'border-amber-600 bg-amber-400 text-slate-950' : 'border-slate-500 bg-white text-slate-800 enabled:hover:bg-amber-50'}`}>
+                            {isCaptain ? <Check aria-hidden="true" size={16} strokeWidth={3} /> : <Plus aria-hidden="true" size={16} />}
+                            {t('fanta_role_captain')}
+                          </button>
+                          <button type="button" aria-pressed={isDefender} disabled={isReadOnly} onClick={() => toggleDefender(player.id)}
+                            className={`${roleButtonClass} ${isDefender ? 'border-sky-800 bg-sky-700 text-white' : 'border-slate-500 bg-white text-slate-800 enabled:hover:bg-sky-50'}`}>
+                            {isDefender ? <Check aria-hidden="true" size={16} strokeWidth={3} /> : <Plus aria-hidden="true" size={16} />}
+                            {t('fanta_role_defender')}
+                          </button>
                         </div>
                       </div>
                       <button type="button" onClick={() => removePlayer(player.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white text-slate-400 shadow-sm ring-1 ring-inset ring-slate-200 transition hover:text-rose-600 hover:ring-rose-200 shrink-0"><ArrowLeft className="h-4 w-4 rotate-45" /></button>

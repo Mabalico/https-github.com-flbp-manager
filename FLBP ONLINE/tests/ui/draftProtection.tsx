@@ -5,7 +5,7 @@ import { DataTab, type DataTabProps } from '../../components/admin/tabs/DataTab'
 import { requestDraftNavigation } from '../../services/draftNavigationGuard';
 import type { AppState } from '../../services/storageService';
 import { getPlayerKey } from '../../services/playerIdentity';
-import { draftFixture, useTranslation } from './draftProtectionFixtures';
+import { draftFixture, PLAYER_APP_CHANGE_EVENT, readPlayerPresenceSnapshot, useTranslation } from './draftProtectionFixtures';
 import '../../styles.css';
 
 if (!import.meta.env.DEV) throw new Error('Development fixture only');
@@ -16,6 +16,16 @@ sessionStorage.setItem('flbp_admin_data_main_section', 'integrations');
 const Fixture = () => {
   const { t } = useTranslation();
   const [destination, setDestination] = React.useState('editor');
+  const [session, setSession] = React.useState(readPlayerPresenceSnapshot);
+  React.useEffect(() => {
+    const refresh = () => setSession(readPlayerPresenceSnapshot());
+    window.addEventListener('storage', refresh);
+    window.addEventListener(PLAYER_APP_CHANGE_EVENT, refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener(PLAYER_APP_CHANGE_EVENT, refresh);
+    };
+  }, []);
   const [state, setState] = React.useState<AppState>({ teams: [], matches: [], tournament: null, tournamentHistory: [], tournamentMatches: [], logo: '', playerAliases: {}, integrationsScorers: [], hallOfFame: [{
     id: 'fixture-award', year: '2020', tournamentId: 'fixture-edition', tournamentName: 'Edizione demo',
     sourceTournamentDate: '2020-07-12', type: 'mvp', playerNames: ['Rossi Mario'], playerBirthDate: '2000-07-13',
@@ -39,7 +49,7 @@ const Fixture = () => {
   return <main className="mx-auto max-w-6xl space-y-4 p-4">
     {mode === 'fanta' ? <>
       <button onClick={() => setDestination(value => value === 'editor' ? 'outside' : 'editor')}>Monta/smonta builder fixture</button>
-      {destination === 'editor' && <FantaTeamBuilder onBack={() => { draftFixture.backCalls++; }} onOpenRules={noop} />}
+      {destination === 'editor' && session && <FantaTeamBuilder session={session} onBack={() => { draftFixture.backCalls++; }} onOpenRules={noop} />}
     </> : <>
       <button onClick={() => { void requestDraftNavigation(() => setDestination('outside')); }}>Uscita SPA fixture</button>
       {destination === 'editor' ? <DataTab {...props} /> : <p>Destination outside</p>}

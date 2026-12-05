@@ -2,12 +2,13 @@ import React from 'react';
 import { useTranslation } from '../../App';
 import { ArrowRight, BarChart3, Clock3, History, Shield, Trophy, Users, Loader2 } from 'lucide-react';
 import { fetchFantaConfig, fetchFantaStandings, fetchFantaPlayerStandings, fetchUserFantaTeam, fetchFantaArchivedEditions, invalidateFantaConfigCache } from '../../services/fantabeerpong/fantaSupabaseService';
-import { FANTA_APP_CHANGE_EVENT, PLAYER_APP_CHANGE_EVENT, readPlayerPresenceSnapshot } from '../../services/playerAppService';
+import { FANTA_APP_CHANGE_EVENT, PLAYER_APP_CHANGE_EVENT } from '../../services/playerAppService';
 import type { FantaOverviewQuickAction, FantaConfig, FantaArchivedEdition } from '../../services/fantabeerpong/types';
 import { FantaQuickHelp } from './FantaQuickHelp';
 import { MetricCard, panelClass } from './_shared';
 
 interface Props {
+  accountId?: string;
   onOpenMyTeam: () => void;
   onOpenStandings: () => void;
   onOpenPlayers: () => void;
@@ -26,7 +27,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 export const FantaOverviewSection: React.FC<Props> = ({
-  onOpenMyTeam, onOpenStandings, onOpenPlayers, onOpenRules, onOpenHistory, onOpenTeamBuilder,
+  accountId, onOpenMyTeam, onOpenStandings, onOpenPlayers, onOpenRules, onOpenHistory, onOpenTeamBuilder,
 }) => {
   const { t } = useTranslation();
   const [config, setConfig] = React.useState<FantaConfig | null>(null);
@@ -35,13 +36,11 @@ export const FantaOverviewSection: React.FC<Props> = ({
   const [userTeam, setUserTeam] = React.useState<any>(null);
   const [archivedEditions, setArchivedEditions] = React.useState<FantaArchivedEdition[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [session, setSession] = React.useState(readPlayerPresenceSnapshot);
   const [refreshKey, setRefreshKey] = React.useState(0);
 
   React.useEffect(() => {
     const refresh = () => {
       invalidateFantaConfigCache();
-      setSession(readPlayerPresenceSnapshot());
       setRefreshKey((current) => current + 1);
     };
     const refreshWhenVisible = () => {
@@ -85,7 +84,7 @@ export const FantaOverviewSection: React.FC<Props> = ({
         const shouldLoadFantaScores = hasPlayableTournament;
         const [stds, team] = await Promise.all([
           shouldLoadFantaScores ? fetchFantaStandings() : Promise.resolve([]),
-          hasPlayableTournament && session?.accountId ? fetchUserFantaTeam(session.accountId) : Promise.resolve(null),
+          hasPlayableTournament && accountId ? fetchUserFantaTeam(accountId) : Promise.resolve(null),
         ]);
         if (cancelled) return;
         setStandings(stds || []);
@@ -108,7 +107,7 @@ export const FantaOverviewSection: React.FC<Props> = ({
     }
     load();
     return () => { cancelled = true; };
-  }, [session?.accountId, refreshKey]);
+  }, [accountId, refreshKey]);
 
   if (loading) {
     return (
@@ -126,7 +125,7 @@ export const FantaOverviewSection: React.FC<Props> = ({
   const teamMap: Record<string, { rank: number; name: string; points: number; isMine: boolean }> = {};
   standings.forEach(s => {
     if (!teamMap[s.team_id]) {
-      teamMap[s.team_id] = { rank: 0, name: s.team_name, points: 0, isMine: s.user_id === session?.accountId };
+      teamMap[s.team_id] = { rank: 0, name: s.team_name, points: 0, isMine: !!accountId && s.user_id === accountId };
     }
     teamMap[s.team_id].points = s.total_points || 0;
   });
@@ -142,12 +141,13 @@ export const FantaOverviewSection: React.FC<Props> = ({
   const hasFantaTournament = !fantaDisabled && hasActiveTournament && !resultsOnlyTournament;
   const registrationOpen = hasFantaTournament && Boolean(config?.registrationOpen);
   // With the market closed the builder only says "Not active": send the user
-  // to their roster, or to the standings when they have no team.
+  // to their roster, or to the standings when they have no team. While the
+  // market is open, guests are sent to sign in (onOpenTeamBuilder does that).
   const teamAction = !hasFantaTournament ? onOpenHistory : registrationOpen ? onOpenTeamBuilder : userTeam ? onOpenMyTeam : onOpenStandings;
   const teamActionLabel = !hasFantaTournament
     ? t('fanta_view_archive')
     : registrationOpen
-      ? (userTeam ? t('fanta_edit_team') : t('fanta_create_team'))
+      ? (!accountId ? t('fanta_access_now') : userTeam ? t('fanta_edit_team') : t('fanta_create_team'))
       : userTeam ? t('fanta_shell_my_team') : t('fanta_shell_standings');
   const statusLabel = fantaDisabled
     ? 'Fanta disattivato'
@@ -213,9 +213,9 @@ export const FantaOverviewSection: React.FC<Props> = ({
           <div className={panelClass}>
             <div className="text-xl font-black tracking-tight text-slate-950">{t('fanta_team_state')}</div>
             <div className="mt-1 text-sm font-semibold text-slate-600">
-              {!hasActiveTournament ? t('fanta_waiting_desc') : resultsOnlyTournament ? t('fanta_results_only_desc') : isPreTournament && !userTeam ? t('fanta_create_before_start') : userTeam ? t('fanta_roster_ready') : t('fanta_no_team_created')}
+              {!hasActiveTournament ? t('fanta_waiting_desc') : resultsOnlyTournament ? t('fanta_results_only_desc') : !accountId ? t('fanta_login_required_desc') : isPreTournament && !userTeam ? t('fanta_create_before_start') : userTeam ? t('fanta_roster_ready') : t('fanta_no_team_created')}
             </div>
-            {userTeam ? (
+            {accountId && userTeam ? (
               <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><div className="text-[11px] font-black uppercase tracking-wide text-slate-500">{t('fanta_shell_my_team_short')}</div><div className="mt-1 text-base font-black text-slate-950 truncate">{userTeam.team.name}</div></div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><div className="text-[11px] font-black uppercase tracking-wide text-slate-500">{t('fanta_shell_players_short')}</div><div className="mt-1 text-base font-black text-slate-950">{userTeam.roster.length}/4</div></div>
@@ -226,7 +226,7 @@ export const FantaOverviewSection: React.FC<Props> = ({
               <div className="mt-4">
                 <button type="button" onClick={teamAction} className="w-full rounded-2xl border-2 border-dashed border-slate-200 p-8 text-center transition hover:border-beer-300 hover:bg-slate-50">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Shield className="h-6 w-6" /></div>
-                  <div className="mt-3 text-sm font-black text-slate-900 uppercase tracking-wide">{!hasFantaTournament ? t('fanta_go_to_history') : registrationOpen ? t('fanta_click_to_start') : teamActionLabel}</div>
+                  <div className="mt-3 text-sm font-black text-slate-900 uppercase tracking-wide">{!hasFantaTournament ? t('fanta_go_to_history') : registrationOpen ? (accountId ? t('fanta_click_to_start') : t('fanta_access_now')) : teamActionLabel}</div>
                 </button>
               </div>
             )}

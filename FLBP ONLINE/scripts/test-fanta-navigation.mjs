@@ -114,6 +114,50 @@ try {
   }
 
   if (!mutant) {
+    for (const width of [375, 1440]) {
+      const { context, page } = await makePage({ width, height: 900 });
+      await page.evaluate(async () => {
+        sessionStorage.setItem('fixture-open-market', '1');
+        localStorage.setItem('flbp_fanta_pretournament_info_seen_v1', '1');
+        const player = await import('/services/playerAppService.ts');
+        player.registerPlayerPreviewAccount('ospite@example.test', 'fixture-password');
+        player.signOutPlayerPreviewSession();
+        // A leftover display name must not count as a signed-in account.
+        player.writePlayerPresenceSnapshot({ accountId: 'stale', mode: 'live', firstName: 'Fixture' });
+      });
+      const signIn = page.getByRole('button', { name: 'Accedi al tuo account', exact: true });
+      const create = page.getByRole('button', { name: 'Crea squadra', exact: true });
+      const select = page.getByRole('button', { name: 'Inizia la selezione', exact: true });
+      const tabs = page.getByRole('toolbar', { name: 'FantaBeerpong' });
+      for (const entry of ['hub', 'empty-card', 'rosa']) {
+        await menu(page, /FantaBeerpong/);
+        if (entry === 'rosa') await tabs.getByRole('button', { name: 'Rosa', exact: true }).click();
+        await signIn.first().waitFor();
+        assert.equal(await create.count(), 0);
+        assert.equal(await select.count(), 0);
+        await signIn.nth(entry === 'empty-card' ? 1 : 0).click();
+        await page.waitForURL(url => url.searchParams.get('view') === 'player_area');
+        await page.locator('#player-password[autocomplete="current-password"]').waitFor();
+      }
+      await page.locator('input[autocomplete="username"]').fill('ospite@example.test');
+      await page.locator('#player-password').fill('fixture-password');
+      await page.locator('form').getByRole('button', { name: 'Accedi', exact: true }).last().click();
+      await page.locator('#player-password').waitFor({ state: 'detached' });
+      await menu(page, /FantaBeerpong/);
+      await create.click();
+      await select.click();
+      // The team name comes first, then the roster selection.
+      await page.getByLabel('Nome della squadra', { exact: true }).fill('Squadra ospite');
+      await page.getByRole('button', { name: 'Scegli la rosa', exact: true }).click();
+      await page.getByRole('button', { name: 'Vai al riepilogo', exact: true }).waitFor();
+      await page.evaluate(async () => (await import('/services/playerAppService.ts')).signOutPlayerPreviewSession());
+      await signIn.first().waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Vai al riepilogo', exact: true }).count(), 0);
+      assert.equal(await create.count(), 0);
+      console.log('PASS guest Hub and Rosa reach player login, signed-in player can select, logout closes roster at ' + width + 'px');
+      await context.close();
+    }
+
     {
       const { context, page } = await makePage({ width: 390, height: 844 });
       await menu(page, 'Classifica Storica');

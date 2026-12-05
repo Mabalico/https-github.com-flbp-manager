@@ -30,6 +30,9 @@ export default defineConfig({
       const parent = importer.replace(/\\/g, '/').split('?')[0];
       if (source.endsWith('/fantaSupabaseService') && (
         parent.endsWith('/components/FantaBeerpong.tsx')
+        || parent.endsWith('/components/fantabeerpong/FantaOverviewSection.tsx')
+        || parent.endsWith('/components/fantabeerpong/FantaMyTeamSection.tsx')
+        || parent.endsWith('/components/fantabeerpong/FantaTeamBuilder.tsx')
         || parent.endsWith('/components/fantabeerpong/FantaHistorySection.tsx'))) return ioFixture;
     },
   }],

@@ -13,6 +13,7 @@ import { isLocalOnlyMode, isRemoteRepositoryEnabled } from '../services/reposito
 import { normalizeNameLower } from '../services/textUtils';
 import { PublicBrandStack } from './PublicBrandStack';
 import { PublicPlayerDetail } from './PublicPlayerDetail';
+import { MobileRankingView, useMobileRankingView } from './MobileRankingView';
 import { hasCountedPlayerStats } from '../services/matchUtils';
 import { readVitePublicDbRead } from '../services/viteEnv';
 import { isEmbeddedNativeShell } from '../services/nativeShell';
@@ -92,6 +93,7 @@ const getWinningTeamId = (match: Match, teamsSource: Team[]): string | null => {
 
 export const Leaderboard: React.FC<LeaderboardProps> = ({ stateOverride, returnToListRequest }) => {
     const { t } = useTranslation();
+    const mobileRanking = useMobileRankingView();
     const nativeShell = isEmbeddedNativeShell();
     const [localStateSnapshot] = useState<AppState | null>(() => (stateOverride ? null : loadState()));
     const state = stateOverride || localStateSnapshot || { teams: [], matches: [], tournamentHistory: [], hallOfFame: [], integrationsScorers: [] } as AppState;
@@ -555,6 +557,7 @@ const processMatch = (m: Match, teamsSource: Team[]) => {
                             <option value="winRate">{t('standings_wins')} %</option>
                         </select>
                     </div>
+                    <MobileRankingView {...mobileRanking} />
 
                     <button 
                         onClick={() => setOnlyPro(!onlyPro)}
@@ -577,7 +580,7 @@ const processMatch = (m: Match, teamsSource: Team[]) => {
                 </div>
             </div>
 
-            <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:hidden">
+            <ul className={`divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:hidden ${mobileRanking.view === 'all' ? 'hidden' : ''}`}>
                 {filteredStats.map((player, index) => {
                     const titles = titlesByPlayerId.get(player.id)?.total || 0;
                     const value = sortField === 'winRate' ? formatWinRate(player) : player[sortField];
@@ -609,9 +612,9 @@ const processMatch = (m: Match, teamsSource: Team[]) => {
                 {filteredStats.length === 0 && <li className="p-5 text-center text-sm text-slate-600">{t('no_players_found')}</li>}
             </ul>
 
-            <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:block">
+            <div className={`overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:block ${mobileRanking.view === 'single' ? 'hidden' : ''}`}>
                 <div ref={tableScrollRef} className={tableScrollClass}>
-                    <table className="w-full min-w-[820px] text-left text-[13px] sm:min-w-[1020px] sm:text-sm">
+                    <table className="flbp-ranking-table w-full min-w-[820px] text-left text-[13px] sm:min-w-[1020px] sm:text-sm">
                         <thead className="bg-slate-50 text-slate-500 text-xs font-black uppercase tracking-wider">
                             <tr>
                                 <th className={`${thPad} ${stickyTh} w-16 text-center`}>{t('rank')}</th>

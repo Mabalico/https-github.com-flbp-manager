@@ -12,6 +12,17 @@ l'origine sconosciuta ricade sulla Home. L'inizializzazione della vista,
 OAuth, URL/proiezioni TV e la persistenza delle bozze restano nei loro percorsi
 esistenti.
 
+## Accesso alla squadra Fanta
+
+Durante le iscrizioni, la Panoramica e la scheda Rosa mostrano **Accedi al tuo account** agli ospiti.
+Il pulsante apre l’accesso dell’Area Giocatore. Chi ha già effettuato l’accesso può creare
+o modificare la propria squadra. Se esce dall’account durante la selezione, la rosa si chiude.
+Le classifiche, il regolamento e lo storico sono consultabili anche da ospite.
+
+Nella rosa provvisoria, il segno più indica i pulsanti con cui assegnare un ruolo.
+Il ruolo scelto mostra una spunta su fondo ambra per il capitano o blu per il difensore.
+I contatori del riepilogo indicano quanti dei tre incarichi sono stati assegnati.
+
 ## Creazione della rosa e classifica
 
 Dopo **Inizia la selezione**, inserisci il nome della squadra e premi **Scegli la rosa**. Il pulsante si attiva quando il nome contiene almeno un carattere diverso da uno spazio. Se modifichi una squadra già salvata, trovi il nome e la rosa precedenti.
@@ -42,6 +53,10 @@ Ogni richiesta esterna viene bloccata. La vista Admin è uno stub che riceve
 l'effettivo callback `onEnterTv` di App; il servizio guard è reale e usa un
 handler di prova. La suite del form Edizioni copre separatamente il suo dialogo
 e il suo stato dirty/busy.
+
+A 375 e 1440 px, il test apre l’accesso da entrambi i pulsanti della Panoramica e
+dalla scheda Rosa. Usa un account sintetico per accedere dal modulo email, entrare
+nella selezione e verificare che la rosa si chiuda all’uscita dall’account.
 
 La suite verifica in desktop e mobile i ritorni da Home e Area Giocatore,
 il riclick Fanta, il ritorno interno dal regolamento, il fallback dopo reload,
