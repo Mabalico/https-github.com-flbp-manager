@@ -279,7 +279,7 @@ Nota importante:
   - Toolbar: **ricerca** per arbitro/squadra + impostazione **Tavoli** (partite contemporanee).
   - **Stampa referti (PDF)**: dal tab Arbitri puoi stampare i referti "da compilare" per turno corrente/prossimo o un turno selezionato (anche passato), usando il dialog di stampa del browser (senza popup).
     - I referti sono precompilati con **squadre e giocatori**; restano a mano solo soffi/canestri e la X vincitore.
-- **Archivia**: a fine torneo, archivia i dati per renderli consultabili nelle sezioni pubbliche.
+- **Archivia**: a fine torneo, archivia i dati per renderli consultabili nelle sezioni pubbliche. Il torneo viene salvato subito; poi parte la pubblicazione sul sito online. Se Internet manca o Supabase non risponde, il riquadro lo dice e il torneo resta comunque archiviato: quando la connessione torna premi **Riprova pubblicazione**.
   - Se archivi dopo aver impostato l’MVP (azione **“Salva MVP e archivia”**), compare un popup **“Torneo terminato”**.
 
 

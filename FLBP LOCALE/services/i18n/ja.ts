@@ -2866,4 +2866,11 @@ export const dictionary: TranslationDictionary = {
   "admin_import_layout_team_rows": "1 チームにつき 1 行",
   "admin_import_layout_player_rows": "1 選手につき 1 行",
   "admin_import_layout_unknown": "認識できないレイアウト",
+  "loading": "読み込み中…",
+  "data_accounts_live_catalog_unavailable": "アカウント一覧に接続できません。Supabase が応答しないか、インターネットに接続されていません。接続が戻ったらこのタブを開き直してください。",
+  "fanta_sync_rosters_failed": "Fanta の同期に失敗しました。Supabase が応答しないか、管理者ログインの有効期限が切れています。チームは保存されたままです。接続が戻ったら「Sincronizza Fanta」でもう一度お試しください。",
+  "fanta_sync_phase_not_aligned": "Fanta のロスターは更新されましたが、Fanta のフェーズ（大会前または大会中）は更新されませんでした。接続と管理者ログインを確認してから、もう一度「Sincronizza Fanta」を押してください。",
+  "archive_publishing": "大会を保存しました。オンラインサイトに公開しています…",
+  "archive_saving": "アーカイブ中…",
+  "archive_saved_publication_failed": "大会はアーカイブされ、保存されています。オンラインサイトへの公開に失敗しました。インターネット接続を確認して「公開を再試行」を押してください。",
 };

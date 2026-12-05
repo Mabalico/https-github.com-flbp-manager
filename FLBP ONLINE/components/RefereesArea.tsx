@@ -454,6 +454,12 @@ export const RefereesArea: React.FC<RefereesAreaProps> = ({ state, setState, onB
             : (m.roundName || (t('bracket') || 'Bracket'))
     );
 
+    const formatMatchStatus = (status: Match['status']) => {
+        const key = `match_status_${status}`;
+        const label = t(key);
+        return label === key ? String(status || '') : label;
+    };
+
     const formatStatusBadge = (m: Match) => (
         m.status === 'playing'
             ? (t('playing_upper') || 'IN CORSO')
@@ -2085,7 +2091,7 @@ export const RefereesArea: React.FC<RefereesAreaProps> = ({ state, setState, onB
                                                             </div>
                                                         </div>
                                                         <div className="mt-1 text-[11px] font-semibold text-slate-700">{formatMatchLabel(m)}</div>
-                                                        <div className="mt-1 text-[10px] font-black text-slate-600">Stato: {m.status}</div>
+                                                        <div className="mt-1 text-[10px] font-black text-slate-600">{t('status')}: {formatMatchStatus(m.status)}</div>
                                                     </button>
                                                 ))}
                                                 {codeChoices.length > 6 && (
@@ -2239,7 +2245,7 @@ export const RefereesArea: React.FC<RefereesAreaProps> = ({ state, setState, onB
                             </div>
                             <div className="mt-2 text-[11px] text-slate-600 font-semibold">
                                 {foundMatch.groupName ? <>{t('group') || 'Girone'}: <span className="font-black">{foundMatch.groupName}</span> • </> : null}
-                                {t('status') || 'Stato'}: <span className="font-black">{foundMatch.status}</span>
+                                {t('status')}: <span className="font-black">{formatMatchStatus(foundMatch.status)}</span>
                                 {foundMatch.isTieBreak ? <> • <span className="font-black text-amber-900">{t('tie_break_upper') || 'SPAREGGIO'}</span></> : null}
                             </div>
                             {foundMatch.status === 'finished' && (

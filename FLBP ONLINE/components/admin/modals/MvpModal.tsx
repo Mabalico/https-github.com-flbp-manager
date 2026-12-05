@@ -1,4 +1,5 @@
 import React from 'react';
+import { isNetworkErrorMessage } from '../../../services/networkError';
 import { Star } from 'lucide-react';
 import type { HallOfFameEntry } from '../../../types';
 
@@ -91,11 +92,13 @@ export const MvpModal: React.FC<MvpModalProps> = ({
                             ) : <p className="text-sm text-slate-500">{tt('archive_no_awards', 'No awards')}</p>}
                         </section>
                     )}
-                    {archive?.busy && <p role="status">{tt('admin_syncing', 'Saving…')}</p>}
+                    {archive?.busy && <p role="status">{archive.committed ? tt('archive_publishing', 'Tournament saved. Publishing to the online site…') : tt('archive_saving', 'Archiving…')}</p>}
                     {archive?.error && (
-                        <div role="alert" className="rounded-xl bg-red-50 p-3 text-red-900">
-                            <p className="font-bold">{tt('data_db_sync_error_title', 'Synchronization error')}</p>
-                            <p className="break-words text-sm">{archive.error}</p>
+                        <div role="alert" className={`rounded-xl p-3 ${archive.committed ? 'bg-amber-50 text-amber-900' : 'bg-red-50 text-red-900'}`}>
+                            <p className="font-bold">{archive.committed
+                                ? tt('archive_saved_publication_failed', 'The tournament is archived and saved. Publishing to the online site failed: check the Internet connection and press "Retry publication".')
+                                : tt('data_db_sync_error_title', 'Synchronization error')}</p>
+                            {!isNetworkErrorMessage(archive.error) && <p className="break-words text-sm">{archive.error}</p>}
                         </div>
                     )}
                     {archive?.done && <p role="status" className="font-bold text-emerald-800">{tt('alert_tournament_ended', 'Tournament archived')}</p>}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { isNetworkErrorMessage } from '../../../../services/networkError';
 import type { AppState } from '../../../../services/storageService';
 import { BirthDateInput } from '../../BirthDateInput';
 import { formatBirthDateDisplay, normalizeBirthDateInput } from '../../../../services/playerIdentity';
@@ -378,7 +379,9 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
           setRemoteError(message || null);
         } else {
           setRemoteStatus('unavailable');
-          setRemoteError(message || null);
+          // "Failed to fetch" only means Supabase cannot be reached: the status
+          // line already says so in words.
+          setRemoteError(isNetworkErrorMessage(message) ? null : message || null);
         }
       }
     };
@@ -1032,7 +1035,7 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
           <div className={`rounded-2xl border px-4 py-3 text-sm font-bold ${
             remoteStatus === 'ready'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : remoteStatus === 'loading'
+              : remoteStatus === 'loading' || remoteStatus === 'idle'
                 ? 'border-slate-200 bg-slate-50 text-slate-700'
                 : remoteStatus === 'auth_expired'
                   ? 'border-rose-200 bg-rose-50 text-rose-800'
@@ -1040,11 +1043,13 @@ export const AccountsSubTab: React.FC<AccountsSubTabProps> = ({ state, setState,
           }`}>
             {remoteStatus === 'ready'
               ? t('data_accounts_live_catalog_ready')
-              : remoteStatus === 'loading'
+              : remoteStatus === 'loading' || remoteStatus === 'idle'
                 ? t('loading')
                 : remoteStatus === 'auth_expired'
                   ? t('data_accounts_live_catalog_session_expired')
-                  : t('data_accounts_live_catalog_pending')}
+                  : remoteStatus === 'unavailable'
+                    ? t('data_accounts_live_catalog_unavailable')
+                    : t('data_accounts_live_catalog_pending')}
           </div>
           {remoteError ? (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-600 max-w-3xl">

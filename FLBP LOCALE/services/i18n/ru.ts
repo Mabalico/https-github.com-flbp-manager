@@ -2866,4 +2866,11 @@ export const dictionary: TranslationDictionary = {
   "admin_import_layout_team_rows": "Одна строка на команду",
   "admin_import_layout_player_rows": "Одна строка на игрока",
   "admin_import_layout_unknown": "Неизвестный формат",
+  "loading": "Загрузка…",
+  "data_accounts_live_catalog_unavailable": "Каталог аккаунтов недоступен: Supabase не отвечает или нет подключения к интернету. Откройте эту вкладку снова, когда связь восстановится.",
+  "fanta_sync_rosters_failed": "Синхронизация Fanta не удалась: Supabase не отвечает или срок входа администратора истёк. Команды остаются сохранёнными: повторите попытку кнопкой «Sincronizza Fanta», когда связь восстановится.",
+  "fanta_sync_phase_not_aligned": "Составы Fanta обновлены, но этап Fanta (до турнира или турнир) не обновлён. Проверьте подключение и вход администратора, затем снова нажмите «Sincronizza Fanta».",
+  "archive_publishing": "Турнир сохранён. Идёт публикация на сайте…",
+  "archive_saving": "Архивирование…",
+  "archive_saved_publication_failed": "Турнир заархивирован и сохранён. Публикация на сайте не удалась: проверьте подключение к интернету и нажмите «Повторить публикацию».",
 };

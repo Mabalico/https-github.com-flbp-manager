@@ -2866,4 +2866,11 @@ export const dictionary: TranslationDictionary = {
   "admin_import_layout_team_rows": "صف واحد لكل فريق",
   "admin_import_layout_player_rows": "صف واحد لكل لاعب",
   "admin_import_layout_unknown": "تنسيق غير معروف",
+  "loading": "جارٍ التحميل…",
+  "data_accounts_live_catalog_unavailable": "تعذّر الوصول إلى دليل الحسابات: Supabase لا يستجيب أو لا يوجد اتصال بالإنترنت. أعد فتح هذا التبويب عند عودة الاتصال.",
+  "fanta_sync_rosters_failed": "فشلت مزامنة Fanta: ‏Supabase لا يستجيب أو انتهت صلاحية تسجيل دخول المشرف. تبقى الفرق محفوظة: أعد المحاولة باستخدام «Sincronizza Fanta» عند عودة الاتصال.",
+  "fanta_sync_phase_not_aligned": "تم تحديث تشكيلات Fanta، لكن لم يتم تحديث مرحلة Fanta (ما قبل البطولة أو البطولة). تحقّق من الاتصال ومن تسجيل دخول المشرف، ثم اضغط «Sincronizza Fanta» مرة أخرى.",
+  "archive_publishing": "تم حفظ البطولة. جارٍ النشر على الموقع…",
+  "archive_saving": "جارٍ الأرشفة…",
+  "archive_saved_publication_failed": "البطولة مؤرشفة ومحفوظة. فشل النشر على الموقع: تحقّق من الاتصال بالإنترنت واضغط «إعادة محاولة النشر».",
 };

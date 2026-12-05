@@ -48,5 +48,32 @@ for (const file of files) {
     console.error(`  same-en sample: ${sameAsEnglish.slice(0, 8).join(', ')}`);
   }
 }
+// Keys passed as a literal to t()/tt() must exist: the app shows a missing
+// key as its raw name (for example "traffic_back_to_data").
+const sourceFiles = [];
+const collectSources = (target) => {
+  if (!fs.existsSync(target)) return;
+  if (fs.statSync(target).isDirectory()) {
+    for (const entry of fs.readdirSync(target)) {
+      if (['node_modules', 'i18n'].includes(entry)) continue;
+      collectSources(path.join(target, entry));
+    }
+  } else if (/\.(tsx?|mjs)$/.test(target)) {
+    sourceFiles.push(target);
+  }
+};
+['App.tsx', 'index.tsx', 'components', 'services', 'hooks', 'utils', 'contexts'].forEach((root) => collectSources(path.resolve(root)));
+const literalKeyPattern = /\b(?:t|tt)\(\s*(['"])([a-z][a-z0-9_]*)\1\s*[,)]/g;
+const missingInCode = new Map();
+for (const file of sourceFiles) {
+  for (const match of fs.readFileSync(file, 'utf8').matchAll(literalKeyPattern)) {
+    if (!(match[2] in base)) missingInCode.set(match[2], path.relative(process.cwd(), file));
+  }
+}
+if (missingInCode.size) {
+  hasIssues = true;
+  console.error(`code uses ${missingInCode.size} keys missing from it.ts:`);
+  for (const [key, file] of missingInCode) console.error(`  ${key} (${file})`);
+}
 if (hasIssues) process.exit(1);
-console.log(`i18n coverage OK: ${files.length} dictionaries aligned to it.ts (${Object.keys(base).length} keys).`);
+console.log(`i18n coverage OK: ${files.length} dictionaries aligned to it.ts (${Object.keys(base).length} keys); ${sourceFiles.length} source files use only existing keys.`);

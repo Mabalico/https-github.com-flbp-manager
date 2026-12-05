@@ -2866,4 +2866,11 @@ export const dictionary: TranslationDictionary = {
   "admin_import_layout_team_rows": "Takım başına bir satır",
   "admin_import_layout_player_rows": "Oyuncu başına bir satır",
   "admin_import_layout_unknown": "Bilinmeyen düzen",
+  "loading": "Yükleniyor…",
+  "data_accounts_live_catalog_unavailable": "Hesap kataloğuna ulaşılamıyor: Supabase yanıt vermiyor veya internet bağlantısı yok. Bağlantı geri geldiğinde bu sekmeyi yeniden açın.",
+  "fanta_sync_rosters_failed": "Fanta senkronizasyonu başarısız: Supabase yanıt vermiyor veya Admin oturumunun süresi doldu. Takımlar kayıtlı kalır: bağlantı geri geldiğinde “Sincronizza Fanta” ile yeniden deneyin.",
+  "fanta_sync_phase_not_aligned": "Fanta kadroları güncellendi, ancak Fanta aşaması (turnuva öncesi veya turnuva) güncellenmedi. Bağlantıyı ve Admin oturumunu kontrol edin, ardından “Sincronizza Fanta” düğmesine yeniden basın.",
+  "archive_publishing": "Turnuva kaydedildi. Çevrimiçi siteye yayımlanıyor…",
+  "archive_saving": "Arşivleniyor…",
+  "archive_saved_publication_failed": "Turnuva arşivlendi ve kaydedildi. Çevrimiçi sitede yayımlama başarısız oldu: internet bağlantısını kontrol edin ve “Yayımlamayı yeniden dene” düğmesine basın.",
 };

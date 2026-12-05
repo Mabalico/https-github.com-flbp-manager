@@ -2878,4 +2878,11 @@ export const dictionary: TranslationDictionary = {
   "admin_import_layout_team_rows": "Jeden wiersz na drużynę",
   "admin_import_layout_player_rows": "Jeden wiersz na gracza",
   "admin_import_layout_unknown": "Nieznany układ",
+  "loading": "Ładowanie…",
+  "data_accounts_live_catalog_unavailable": "Katalog kont jest niedostępny: Supabase nie odpowiada lub brak połączenia z internetem. Otwórz tę kartę ponownie, gdy połączenie wróci.",
+  "fanta_sync_rosters_failed": "Synchronizacja Fanta nie powiodła się: Supabase nie odpowiada lub logowanie Admin wygasło. Drużyny pozostają zapisane: spróbuj ponownie przyciskiem „Sincronizza Fanta”, gdy połączenie wróci.",
+  "fanta_sync_phase_not_aligned": "Składy Fanta zaktualizowane, ale faza Fanta (przed turniejem lub turniej) nie została zaktualizowana. Sprawdź połączenie i logowanie Admin, a potem ponownie naciśnij „Sincronizza Fanta”.",
+  "archive_publishing": "Turniej zapisany. Trwa publikacja na stronie online…",
+  "archive_saving": "Archiwizowanie…",
+  "archive_saved_publication_failed": "Turniej jest zarchiwizowany i zapisany. Publikacja na stronie online nie powiodła się: sprawdź połączenie z internetem i naciśnij „Ponów publikację”.",
 };
