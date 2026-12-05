@@ -1267,10 +1267,19 @@ const App: React.FC = () => {
         // snapshot; otherwise non-polling routes (Albo d'Oro, and the Home once
         // it saw a live tournament) can keep showing the last tournament from
         // an older 30-minute backup.
-        void (async () => {
-            await pullFullSnapshot();
-            if (!cancelled) await pullLiveSnapshot();
-        })();
+        // A page opened in a background tab skips this first read (shouldPollNow):
+        // it runs once, as soon as the page becomes visible. Without it the Home
+        // only refreshed the live row and other routes read nothing at all.
+        let initialLoadDone = false;
+        const loadInitialSnapshot = () => {
+            if (initialLoadDone || !shouldPollNow()) return;
+            initialLoadDone = true;
+            void (async () => {
+                await pullFullSnapshot();
+                if (!cancelled) await pullLiveSnapshot();
+            })();
+        };
+        loadInitialSnapshot();
 
         // La Home lasciata aperta prima dell'avvio deve mostrare «LIVE ORA»:
         // controlla la riga live, piccola finché non parte un torneo, e smette
@@ -1283,13 +1292,27 @@ const App: React.FC = () => {
             || (view === 'tournament_detail' && !!selectedTournament?.isLive);
 
         if (!shouldKeepPolling) {
+            if (initialLoadDone) {
+                return () => {
+                    cancelled = true;
+                };
+            }
+            document.addEventListener('visibilitychange', loadInitialSnapshot);
+            window.addEventListener('focus', loadInitialSnapshot);
             return () => {
                 cancelled = true;
+                document.removeEventListener('visibilitychange', loadInitialSnapshot);
+                window.removeEventListener('focus', loadInitialSnapshot);
             };
         }
 
         const onVisiblePollLive = () => {
-            if (!shouldPollNow() || homeSawLive()) return;
+            if (!shouldPollNow()) return;
+            if (!initialLoadDone) {
+                loadInitialSnapshot();
+                return;
+            }
+            if (homeSawLive()) return;
             void pullLiveSnapshot();
         };
         document.addEventListener('visibilitychange', onVisiblePollLive);
@@ -1330,7 +1353,8 @@ const App: React.FC = () => {
         };
         const runPollLoop = async () => {
             if (homeSawLive()) return;
-            if (!isCurrentlyIdle()) await pullLiveSnapshot();
+            if (!initialLoadDone) loadInitialSnapshot();
+            else if (!isCurrentlyIdle()) await pullLiveSnapshot();
             if (!cancelled && !homeSawLive()) void scheduleNextPoll();
         };
         void scheduleNextPoll();
