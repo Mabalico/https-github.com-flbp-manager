@@ -23,6 +23,14 @@ Nella rosa provvisoria, il segno più indica i pulsanti con cui assegnare un ruo
 Il ruolo scelto mostra una spunta su fondo ambra per il capitano o blu per il difensore.
 I contatori del riepilogo indicano quanti dei tre incarichi sono stati assegnati.
 
+## Creazione della rosa e classifica
+
+Dopo **Inizia la selezione**, inserisci il nome della squadra e premi **Scegli la rosa**. Il pulsante si attiva quando il nome contiene almeno un carattere diverso da uno spazio. Se modifichi una squadra già salvata, trovi il nome e la rosa precedenti.
+
+Seleziona quattro giocatori. I contatori indicano quanti dei ruoli richiesti hai assegnato. Con un capitano e due difensori puoi aprire il riepilogo e confermare la squadra. Puoi usare **Indietro** per correggere il nome o la selezione.
+
+Nella scheda **Giocatori**, sotto l’elenco compare la classifica delle squadre Fanta del torneo con posizione e punti totali. La ricerca e i filtri in questa scheda agiscono sui giocatori.
+
 ## Guardie delle bozze
 
 App usa `requestDraftNavigation` prima di cambiare vista. Il preload termina

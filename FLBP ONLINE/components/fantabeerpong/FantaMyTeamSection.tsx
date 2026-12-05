@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '../../App';
 import { AlertCircle, ArrowRight, CheckCircle2, Shield, Star, Users, Wind, Target, Zap, Trophy, History, Loader2, LogIn } from 'lucide-react';
-import { fantaRealPlayerKey, fetchFantaStandings, fetchFantaTeamDetail, fetchUserFantaTeam, invalidateFantaConfigCache } from '../../services/fantabeerpong/fantaSupabaseService';
+import { fantaRealPlayerKey, fetchFantaConfig, fetchFantaStandings, fetchFantaTeamDetail, fetchUserFantaTeam, invalidateFantaConfigCache } from '../../services/fantabeerpong/fantaSupabaseService';
 import { FANTA_APP_CHANGE_EVENT, PLAYER_APP_CHANGE_EVENT } from '../../services/playerAppService';
 import { loadState } from '../../services/storageService';
 import { getPlayerKeyLabel } from '../../services/playerIdentity';
@@ -39,6 +39,8 @@ export const FantaMyTeamSection: React.FC<Props> = ({ accountId, onSignIn, onOpe
   const [data, setData] = React.useState<FantaMyTeam | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [refreshKey, setRefreshKey] = React.useState(0);
+  // The roster can be changed only while the market is open.
+  const [marketOpen, setMarketOpen] = React.useState(false);
 
   React.useEffect(() => {
     const refresh = () => {
@@ -74,8 +76,12 @@ export const FantaMyTeamSection: React.FC<Props> = ({ accountId, onSignIn, onOpe
       }
       setLoading(true);
       try {
-        const result = await fetchUserFantaTeam(accountId);
+        const [result, config] = await Promise.all([
+          fetchUserFantaTeam(accountId),
+          fetchFantaConfig().catch(() => null),
+        ]);
         if (cancelled) return;
+        setMarketOpen(Boolean(config?.registrationOpen));
         if (!result) {
           setData(null);
           return;
@@ -146,7 +152,7 @@ export const FantaMyTeamSection: React.FC<Props> = ({ accountId, onSignIn, onOpe
           const mapped: FantaMyTeam = {
             id: result.team.id,
             teamName: result.team.name,
-            editionLabel: t('fanta_live_edition'),
+            editionLabel: config?.isPreTournament ? config.activeTournamentName || 'Pretorneo' : t('fanta_live_edition'),
             buildStatus: 'ready',
             buildStatusLabel: t('fanta_confermed'),
             lockLabel: t('fanta_roster_live'),
@@ -163,7 +169,7 @@ export const FantaMyTeamSection: React.FC<Props> = ({ accountId, onSignIn, onOpe
             teamsToFollow,
             constraints: [
               { id: 'players', label: tWithVars('fanta_players_count', { count: 4 }), satisfied: players.length === 4, helper: tWithVars('fanta_players_count', { count: players.length }) },
-              { id: 'captain', label: t('fanta_assign_roles'), satisfied: players.filter(p => p.role === 'captain').length === 1, helper: players.find(p => p.role === 'captain')?.playerName || t('fanta_role_captain') },
+              { id: 'captain', label: t('fanta_role_captain'), satisfied: players.filter(p => p.role === 'captain').length === 1, helper: players.find(p => p.role === 'captain')?.playerName || t('fanta_role_captain') },
               { id: 'defenders', label: t('fanta_defenders'), satisfied: players.filter(p => p.role === 'defender').length === 2, helper: tWithVars('fanta_players_count', { count: players.filter(p => p.role === 'defender').length }) },
             ],
             notes: [t('fanta_sync_note')]
@@ -207,7 +213,7 @@ export const FantaMyTeamSection: React.FC<Props> = ({ accountId, onSignIn, onOpe
         </div>
         <h3 className="text-2xl font-black text-slate-900">{t('fanta_no_team_found')}</h3>
         <p className="mt-2 text-slate-600 max-w-sm font-semibold">{t('fanta_no_team_found_desc')}</p>
-        {onOpenTeamBuilder && <button type="button" onClick={onOpenTeamBuilder} className="mt-6 inline-flex items-center justify-center gap-2 rounded-2xl bg-beer-500 px-8 py-4 text-sm font-black uppercase tracking-widest text-slate-950 shadow-xl transition hover:bg-beer-600">{t('fanta_create_team')}</button>}
+        {onOpenTeamBuilder && marketOpen && <button type="button" onClick={onOpenTeamBuilder} className="mt-6 inline-flex items-center justify-center gap-2 rounded-2xl bg-beer-500 px-8 py-4 text-sm font-black uppercase tracking-widest text-slate-950 shadow-xl transition hover:bg-beer-600">{t('fanta_create_team')}</button>}
       </div>
     );
   }
@@ -224,7 +230,7 @@ export const FantaMyTeamSection: React.FC<Props> = ({ accountId, onSignIn, onOpe
             <div className="mt-3 truncate text-2xl font-black tracking-tight text-slate-950 sm:text-3xl md:mt-4 md:text-4xl">{data.teamName}</div>
             <div className="mt-2 text-sm font-semibold leading-6 text-slate-600">{data.lockHint}</div>
           </div>
-          {onOpenTeamBuilder && <button type="button" onClick={onOpenTeamBuilder} className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-beer-500 px-6 py-3 text-sm font-black uppercase tracking-widest text-slate-950 shadow-md transition hover:bg-beer-600 focus:outline-none focus:ring-2 focus:ring-beer-500/40 lg:w-auto">{t('fanta_edit_team')}</button>}
+          {onOpenTeamBuilder && marketOpen && <button type="button" onClick={onOpenTeamBuilder} className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-beer-500 px-6 py-3 text-sm font-black uppercase tracking-widest text-slate-950 shadow-md transition hover:bg-beer-600 focus:outline-none focus:ring-2 focus:ring-beer-500/40 lg:w-auto">{t('fanta_edit_team')}</button>}
         </div>
       </div>
 

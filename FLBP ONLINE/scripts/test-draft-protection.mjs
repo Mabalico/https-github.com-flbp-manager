@@ -61,22 +61,41 @@ try {
   const add = n => page.getByRole('button', { name: `Giocatore ${n}`, exact: true }).first().locator('..').locator('..').getByRole('button', { name: 'Aggiungi', exact: true }).click();
   const secondTab = await context.newPage();
   await secondTab.goto(`${origin}/tests/ui/draftProtection.html?mode=writer`);
+  const nameInput = page.getByLabel('Nome della squadra', { exact: true });
+  const chooseRoster = page.getByRole('button', { name: 'Scegli la rosa', exact: true });
+  const reviewName = page.getByRole('heading', { level: 1 });
   for (const roster of regression === '--prove-edition-regression' ? [] : ['saved', 'new']) {
+    if (roster === 'new') await page.setViewportSize({ width: 390, height: 844 });
     await goto(`mode=fanta&roster=${roster}`);
     await page.getByRole('button', { name: roster === 'saved' ? 'Modifica la selezione' : 'Inizia la selezione', exact: true }).click();
+    assert.equal(await nameInput.inputValue(), roster === 'saved' ? 'Salvata account-a' : '');
+    assert.equal(await page.getByRole('button', { name: 'Aggiungi', exact: true }).count(), 0);
+    if (roster === 'new') {
+      assert(await chooseRoster.isDisabled());
+      await nameInput.fill('   ');
+      await nameInput.press('Enter');
+      assert(await chooseRoster.isDisabled());
+    }
+    await nameInput.fill(`  Bozza ${roster}  `);
+    await chooseRoster.click();
     if (roster === 'saved') {
       await row(3).getByRole('button').last().click();
       await add(5);
       await row(2).getByRole('button', { name: 'Difensore', exact: true }).click();
     } else {
+      assert(await page.getByText('Capitano 0/1', { exact: true }).isVisible());
+      assert(await page.getByText('Difensori 0/2', { exact: true }).isVisible());
       for (const n of [1, 2, 4, 5]) await add(n);
     }
     await row(4).getByRole('button', { name: 'Capitano', exact: true }).click();
+    assert(await page.getByText('Capitano 1/1', { exact: true }).isVisible());
     await row(1).getByRole('button', { name: 'Difensore', exact: true }).click();
+    assert(await page.getByText('Difensori 1/2', { exact: true }).isVisible());
+    assert(await page.getByRole('button', { name: 'Vai al riepilogo', exact: true }).isDisabled());
     await row(5).getByRole('button', { name: 'Difensore', exact: true }).click();
+    assert(await page.getByText('Difensori 2/2', { exact: true }).isVisible());
     await page.getByRole('button', { name: 'Vai al riepilogo', exact: true }).click();
-    await page.locator('#teamName').fill(`Bozza ${roster}`);
-    assert.equal(await page.locator('#teamName').inputValue(), `Bozza ${roster}`, 'Fanta setup must finish before injecting the storage event');
+    assert.equal(await reviewName.textContent(), `Bozza ${roster}`, 'Fanta setup must finish before injecting the storage event');
     const fetches = await page.evaluate(() => window.draftFixture.fetches);
     // Actual cross-document StorageEvents, not a synthetic event dispatched in the editor.
     for (const key of ['flbp_language', 'flbp_remote_draft_owner_seen_v2:other', 'flbp_player_presence_v1']) {
@@ -84,7 +103,7 @@ try {
       await secondTab.evaluate(key => localStorage.setItem(key, key === 'flbp_player_presence_v1' ? JSON.stringify({ accountId: 'account-a', mode: 'live', lastActiveAt: Date.now() }) : String(Date.now())), key);
       await page.waitForFunction(() => window.__storageObserved);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const currentName = await page.locator('#teamName').inputValue();
+      const currentName = await reviewName.textContent();
       assert.deepEqual(errors, [], 'Fanta negative control requires a clean browser/network setup');
       negativePhase = roster === 'saved' && key === 'flbp_language' ? 'saved-roster-language-event' : null;
       assert.equal(currentName, `Bozza ${roster}`, `${key} must not replace the draft`);
@@ -98,9 +117,10 @@ try {
     assert.equal(saved.name, `Bozza ${roster}`);
     assert.deepEqual(saved.lineup.map(slot => [slot.player.id, slot.role]), [['p1', 'defender'], ['p2', 'starter'], ['p4', 'captain'], ['p5', 'defender']]);
     assert.equal(await page.evaluate(() => window.draftFixture.fetches), fetches);
-    assert.equal(await page.locator('#teamName').inputValue(), `Bozza ${roster}`, 'failed save retains the draft');
+    assert.equal(await reviewName.textContent(), `Bozza ${roster}`, 'failed save retains the draft');
     pass(`Fanta ${roster}: second-tab language/heartbeat/presence + same-account event preserve all draft fields`);
   }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   if (regression !== '--prove-edition-regression') {
     await goto('mode=fanta&roster=saved');
     await page.getByRole('button', { name: 'Modifica la selezione', exact: true }).waitFor();
@@ -114,8 +134,9 @@ try {
 
     const reviewSaved = async name => {
       await page.getByRole('button', { name: 'Modifica la selezione', exact: true }).click();
+      await nameInput.fill(name);
+      await chooseRoster.click();
       await page.getByRole('button', { name: 'Vai al riepilogo', exact: true }).click();
-      await page.locator('#teamName').fill(name);
     };
     const account = async value => {
       await page.evaluate(value => { localStorage.setItem('flbp_player_presence_v1', JSON.stringify({ accountId: value, mode: 'live' })); window.dispatchEvent(new Event('flbp-player-preview-change')); }, value);
@@ -133,8 +154,8 @@ try {
     await page.evaluate(() => window.draftFixture.pendingSaves.shift()(true));
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await page.getByText('Squadra salvata con successo!', { exact: true }).count(), 0);
-    assert.equal(await page.locator('#teamName').inputValue(), 'Nuova sessione A');
-    assert.equal(await page.locator('#teamName').locator('xpath=ancestor::div[contains(@class,"grid")][1]').getByRole('button').last().isDisabled(), true, 'old A completion cannot clear the new A saving state');
+    assert.equal(await reviewName.textContent(), 'Nuova sessione A');
+    assert.equal(await page.getByRole('button', { name: 'Conferma e Salva', exact: true }).isDisabled(), true, 'old A completion cannot clear the new A saving state');
     await page.evaluate(() => window.draftFixture.pendingSaves.shift()(false));
     await page.getByText('Errore simulato: bozza conservata', { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => window.draftFixture.backCalls), 0);
@@ -156,7 +177,7 @@ try {
       // The product schedules its success navigation after 1500 ms.
       await page.waitForTimeout(1650);
       assert.equal(await page.evaluate(() => window.draftFixture.backCalls), 0, 'old success timer cannot leave a later draft');
-      assert.equal(await page.locator('#teamName').inputValue(), 'Bozza successiva');
+      assert.equal(await reviewName.textContent(), 'Bozza successiva');
       pass(`Fanta: old success timer is invalidated by ${transition}`);
     }
   }

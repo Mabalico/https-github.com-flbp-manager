@@ -140,7 +140,15 @@ export const FantaOverviewSection: React.FC<Props> = ({
   const isPreTournament = Boolean(config?.isPreTournament);
   const hasFantaTournament = !fantaDisabled && hasActiveTournament && !resultsOnlyTournament;
   const registrationOpen = hasFantaTournament && Boolean(config?.registrationOpen);
-  const teamActionLabel = !accountId ? t('fanta_access_now') : t(userTeam ? 'fanta_edit_team' : 'fanta_create_team');
+  // With the market closed the builder only says "Not active": send the user
+  // to their roster, or to the standings when they have no team. While the
+  // market is open, guests are sent to sign in (onOpenTeamBuilder does that).
+  const teamAction = !hasFantaTournament ? onOpenHistory : registrationOpen ? onOpenTeamBuilder : userTeam ? onOpenMyTeam : onOpenStandings;
+  const teamActionLabel = !hasFantaTournament
+    ? t('fanta_view_archive')
+    : registrationOpen
+      ? (!accountId ? t('fanta_access_now') : userTeam ? t('fanta_edit_team') : t('fanta_create_team'))
+      : userTeam ? t('fanta_shell_my_team') : t('fanta_shell_standings');
   const statusLabel = fantaDisabled
     ? 'Fanta disattivato'
     : !hasActiveTournament
@@ -186,9 +194,9 @@ export const FantaOverviewSection: React.FC<Props> = ({
               {statusDescription}
             </div>
           </div>
-          <button type="button" onClick={hasFantaTournament ? onOpenTeamBuilder : onOpenHistory} className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-beer-500 px-5 py-3 text-sm font-black uppercase tracking-wide text-slate-950 shadow-sm transition hover:bg-beer-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-beer-500/60 focus-visible:ring-offset-2">
+          <button type="button" onClick={teamAction} className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-beer-500 px-5 py-3 text-sm font-black uppercase tracking-wide text-slate-950 shadow-sm transition hover:bg-beer-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-beer-500/60 focus-visible:ring-offset-2">
             <Shield className="h-4 w-4" />
-            {hasFantaTournament ? teamActionLabel : t('fanta_view_archive')}
+            {teamActionLabel}
           </button>
         </div>
       </div>
@@ -216,9 +224,9 @@ export const FantaOverviewSection: React.FC<Props> = ({
               </div>
             ) : (
               <div className="mt-4">
-                <button type="button" onClick={hasFantaTournament ? onOpenTeamBuilder : onOpenHistory} className="w-full rounded-2xl border-2 border-dashed border-slate-200 p-8 text-center transition hover:border-beer-300 hover:bg-slate-50">
+                <button type="button" onClick={teamAction} className="w-full rounded-2xl border-2 border-dashed border-slate-200 p-8 text-center transition hover:border-beer-300 hover:bg-slate-50">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Shield className="h-6 w-6" /></div>
-                  <div className="mt-3 text-sm font-black text-slate-900 uppercase tracking-wide">{!hasFantaTournament ? t('fanta_go_to_history') : accountId ? t('fanta_click_to_start') : t('fanta_access_now')}</div>
+                  <div className="mt-3 text-sm font-black text-slate-900 uppercase tracking-wide">{!hasFantaTournament ? t('fanta_go_to_history') : registrationOpen ? (accountId ? t('fanta_click_to_start') : t('fanta_access_now')) : teamActionLabel}</div>
                 </button>
               </div>
             )}

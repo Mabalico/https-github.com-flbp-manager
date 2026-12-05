@@ -146,6 +146,9 @@ try {
       await menu(page, /FantaBeerpong/);
       await create.click();
       await select.click();
+      // The team name comes first, then the roster selection.
+      await page.getByLabel('Nome della squadra', { exact: true }).fill('Squadra ospite');
+      await page.getByRole('button', { name: 'Scegli la rosa', exact: true }).click();
       await page.getByRole('button', { name: 'Vai al riepilogo', exact: true }).waitFor();
       await page.evaluate(async () => (await import('/services/playerAppService.ts')).signOutPlayerPreviewSession());
       await signIn.first().waitFor();

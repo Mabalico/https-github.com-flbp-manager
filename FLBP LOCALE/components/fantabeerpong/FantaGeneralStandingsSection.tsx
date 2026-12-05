@@ -4,7 +4,7 @@ import { useTranslation } from '../../App';
 import { fetchFantaStandings, invalidateFantaConfigCache } from '../../services/fantabeerpong/fantaSupabaseService';
 import { FANTA_APP_CHANGE_EVENT, readPlayerPresenceSnapshot } from '../../services/playerAppService';
 import type { FantaGeneralStandingsRow } from '../../services/fantabeerpong/types';
-import { panelClass } from './_shared';
+import { panelClass, useFantaPreTournament } from './_shared';
 
 interface Props {
   onOpenMyTeam: () => void;
@@ -30,6 +30,7 @@ export const FantaGeneralStandingsSection: React.FC<Props> = ({ onOpenMyTeam, on
   const [onlyMineWindow, setOnlyMineWindow] = React.useState(false);
   const [sortField, setSortField] = React.useState<SortField>('totalPoints');
   const [reloadKey, setReloadKey] = React.useState(0);
+  const isPreTournament = useFantaPreTournament(reloadKey);
 
   React.useEffect(() => {
     const refresh = () => {
@@ -131,7 +132,7 @@ export const FantaGeneralStandingsSection: React.FC<Props> = ({ onOpenMyTeam, on
       <div className="rounded-[26px] border border-slate-200 bg-gradient-to-r from-slate-50 to-white p-5 shadow-sm md:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700"><BarChart3 className="h-3.5 w-3.5" />{t('fanta_standings_edition_live')}</div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700"><BarChart3 className="h-3.5 w-3.5" />{t(isPreTournament ? 'fanta_standings_edition_pretournament' : 'fanta_standings_edition_live')}</div>
             <div className="mt-3 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t('fanta_standings_title')}</div>
             <div className="mt-2 text-sm font-semibold leading-6 text-slate-600">{t('fanta_standings_sync_hint')}</div>
           </div>
@@ -182,12 +183,14 @@ export const FantaGeneralStandingsSection: React.FC<Props> = ({ onOpenMyTeam, on
                   <div className="mt-0.5 text-2xl font-black text-slate-950">{row.totalPoints}</div>
                 </div>
               </div>
-              <div className="mt-4 grid grid-cols-5 gap-2 text-center">
-                <div className="rounded-xl bg-slate-50 px-2 py-2"><div className="text-[9px] font-black uppercase text-slate-500">{t('fanta_standings_live')}</div><div className="text-sm font-black text-slate-950">{row.playersInGame}/4</div></div>
+              {/* Every part of the total, as in the desktop table, so the phone card adds up. */}
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-slate-50 px-2 py-2"><div className="text-[9px] font-black uppercase text-slate-500">{t('fanta_standings_goals')}</div><div className="text-sm font-black text-slate-950">{row.goals}</div></div>
+                <div className="rounded-xl bg-slate-50 px-2 py-2"><div className="text-[9px] font-black uppercase text-slate-500">{t('fanta_standings_blows')}</div><div className="text-sm font-black text-slate-950">{row.blows}</div></div>
                 <div className="rounded-xl bg-slate-50 px-2 py-2"><div className="text-[9px] font-black uppercase text-slate-500">{t('fanta_standings_wins')}</div><div className="text-sm font-black text-slate-950">{row.wins}</div></div>
                 <div className="rounded-xl bg-amber-50 px-2 py-2"><div className="text-[9px] font-black uppercase text-amber-700">{t('fanta_final_awards')}</div><div className="text-sm font-black text-amber-800">{row.awardBonus}</div></div>
                 <div className="rounded-xl bg-indigo-50 px-2 py-2"><div className="text-[9px] font-black uppercase text-indigo-600">{t('fanta_standings_scia')}</div><div className="text-sm font-black text-indigo-700">{row.bonusScia}</div></div>
+                <div className="rounded-xl bg-slate-50 px-2 py-2"><div className="text-[9px] font-black uppercase text-slate-500">{t('fanta_standings_live')}</div><div className="text-sm font-black text-slate-950">{row.playersInGame}/4</div></div>
               </div>
             </button>
           ))}

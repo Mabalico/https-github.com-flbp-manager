@@ -16,10 +16,10 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
     status === 'eliminated' ? t('fanta_status_eliminated') : t('fanta_status_live');
   const statusBadgeClass = (status: FantaBuilderPlayerOption['status']) =>
     status === 'eliminated' ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700';
-  const [step, setStep] = React.useState<'info' | 'selection' | 'review'>('info');
+  const [step, setStep] = React.useState<'info' | 'name' | 'selection' | 'review'>('info');
   const [activeTab, setActiveTab] = React.useState<'teams' | 'players'>('teams');
   const [searchTerm, setSearchTerm] = React.useState('');
-  const [teamName, setTeamName] = React.useState(t('fanta_my_team_default_name'));
+  const [teamName, setTeamName] = React.useState('');
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [captainId, setCaptainId] = React.useState<string>('');
   const [defenderIds, setDefenderIds] = React.useState<string[]>([]);
@@ -67,7 +67,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
       setStep('info');
       setFeedback(null);
       setSaving(false);
-      setTeamName(t('fanta_my_team_default_name'));
+      setTeamName('');
       setSelectedIds([]);
       setCaptainId('');
       setDefenderIds([]);
@@ -86,17 +86,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
           setSelectedIds(existing.roster.map(r => r.player_id));
           setCaptainId(existing.roster.find(r => r.role === 'captain')?.player_id || '');
           setDefenderIds(existing.roster.filter(r => r.role === 'defender').map(r => r.player_id));
-        } else {
-          setTeamName(t('fanta_my_team_default_name'));
-          setSelectedIds([]);
-          setCaptainId('');
-          setDefenderIds([]);
         }
-      } else {
-        setTeamName(t('fanta_my_team_default_name'));
-        setSelectedIds([]);
-        setCaptainId('');
-        setDefenderIds([]);
       }
       setLoading(false);
       setLoadedIdentity(sessionIdentity);
@@ -115,6 +105,10 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
   const registrationOpen = !fantaDisabled && hasActiveTournament && !resultsOnlyTournament && Boolean(config?.registrationOpen);
   const isReadOnly = fantaDisabled || !hasActiveTournament || !registrationOpen;
   const activeTournamentName = fantaDisabled ? 'FantaBeerpong disattivato' : config?.activeTournamentName || t('fanta_no_live_tournament');
+  // In the pre-tournament the config's tournament name is "Pretorneo".
+  const editionLabel = config?.isPreTournament ? config.activeTournamentName || 'Pretorneo' : t('fanta_live_edition');
+  // An empty list after a search means "no match", not "no team in the tournament".
+  const emptyListLabel = searchTerm.trim() && availableTeams.length > 0 ? t('fanta_players_not_found') : t('fanta_no_teams_avail');
   const lockMessage = fantaDisabled
     ? 'FantaBeerpong non è stato attivato dagli organizzatori.'
     : !config?.activeTournamentId
@@ -224,7 +218,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700">
                 <Shield className="h-3.5 w-3.5" />
-                {t('fanta_live_edition')}
+                {editionLabel}
               </div>
               <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950">{t('fanta_builder_title')}</h1>
               <div className="mt-2 text-sm font-semibold text-slate-600">
@@ -265,7 +259,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                 )}
               </div>
               <div className="mt-8">
-                <button type="button" disabled={isReadOnly} onClick={() => setStep('selection')} className="inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-beer-500 py-4 text-sm font-black uppercase tracking-widest text-slate-950 shadow-md transition hover:bg-beer-600 focus:outline-none focus:ring-2 focus:ring-beer-500/40 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none">
+                <button type="button" disabled={isReadOnly} onClick={() => setStep('name')} className="inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-beer-500 py-4 text-sm font-black uppercase tracking-widest text-slate-950 shadow-md transition hover:bg-beer-600 focus:outline-none focus:ring-2 focus:ring-beer-500/40 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none">
                   {isReadOnly ? t('fanta_not_active') : selectedIds.length > 0 ? t('fanta_builder_edit_selection') : t('fanta_builder_start_selection')} <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -283,14 +277,34 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
     );
   }
 
+  if (step === 'name') {
+    return (
+      <form className={`${panelClass} mx-auto max-w-lg space-y-5`} onSubmit={(event) => {
+        event.preventDefault();
+        if (!teamNameOk || isReadOnly) return;
+        setTeamName(teamName.trim());
+        setStep('selection');
+      }}>
+        <h1 className="text-2xl font-black tracking-tight text-slate-950">
+          <label htmlFor="teamName">{t('fanta_builder_team_name_label')}</label>
+        </h1>
+        <input autoFocus required type="text" id="teamName" value={teamName} onChange={(event) => setTeamName(event.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-bold text-slate-950 outline-none focus:ring-2 focus:ring-beer-500/40" />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setStep('info')} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-black text-slate-700"><ArrowLeft className="h-4 w-4" />{t('back')}</button>
+          <button type="submit" disabled={!teamNameOk || isReadOnly} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-beer-500 px-4 py-3 text-sm font-black text-slate-950 hover:bg-beer-600 disabled:bg-slate-200 disabled:text-slate-500">{t('fanta_builder_choose_roster')}<ArrowRight className="h-4 w-4" /></button>
+        </div>
+      </form>
+    );
+  }
+
   if (step === 'review') {
     return (
       <div className="space-y-6 animate-fade-in">
         <div className="rounded-[30px] border border-slate-200 bg-gradient-to-r from-slate-50 to-white p-6 shadow-sm">
           <div className="flex items-center gap-4">
-            <button type="button" onClick={() => setStep('selection')} className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></button>
-            <div>
-              <h1 className="text-2xl font-black tracking-tight text-slate-950">{t('fanta_go_to_review')}</h1>
+            <button type="button" aria-label={t('back')} onClick={() => setStep('selection')} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></button>
+            <div className="min-w-0">
+              <h1 className="break-words text-2xl font-black tracking-tight text-slate-950">{teamName}</h1>
               <div className="text-sm font-semibold text-slate-600">{t('fanta_builder_review_desc')}</div>
             </div>
           </div>
@@ -318,19 +332,6 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                 })}
               </div>
             </div>
-
-            <div className={panelClass}>
-              <div className="text-xl font-black tracking-tight text-slate-950">{t('fanta_next_actions')}</div>
-              <div className="mt-6 space-y-4">
-                <div className="space-y-2">
-                  <label htmlFor="teamName" className="text-xs font-black uppercase tracking-wider text-slate-500">{t('fanta_builder_team_name_label')}</label>
-                  <input type="text" id="teamName" value={teamName} onChange={(e) => setTeamName(e.target.value)} disabled={isReadOnly} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-950 outline-none focus:ring-2 focus:ring-beer-500/40 disabled:opacity-60" />
-                </div>
-                <div className="rounded-2xl border border-slate-100 bg-slate-50/50 p-4 text-sm font-semibold text-slate-600 leading-relaxed italic">
-                  {t('fanta_builder_disclaimer')}
-                </div>
-              </div>
-            </div>
           </div>
 
           <div className="order-1 space-y-6 lg:order-2 lg:sticky lg:top-5 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:pb-4 lg:pr-1">
@@ -352,10 +353,12 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                   {feedback.message}
                 </div>
               )}
-              <button 
-                type="button" 
-                onClick={handleSave} 
-                disabled={!canSave || isReadOnly || saving} 
+              <p className="mt-4 text-sm font-semibold leading-relaxed text-slate-600">{t('fanta_builder_disclaimer')}</p>
+              <button
+                type="button"
+                aria-label={t('fanta_builder_save_button')}
+                onClick={handleSave}
+                disabled={!canSave || isReadOnly || saving}
                 className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-beer-500 py-4 text-sm font-black uppercase tracking-widest text-slate-950 shadow-md transition hover:bg-beer-600 disabled:opacity-50 disabled:grayscale"
               >
                 {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : t('fanta_builder_save_button')}
@@ -372,11 +375,11 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
       <div className="rounded-[30px] border border-slate-200 bg-gradient-to-r from-slate-50 to-white p-5 shadow-sm md:p-7">
         <div className="flex items-start justify-between gap-4 text-pretty">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700"><Shield className="h-3.5 w-3.5" />{t('fanta_live_edition')}</div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700"><Shield className="h-3.5 w-3.5" />{editionLabel}</div>
             <h1 className="mt-3 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t('fanta_create_team')}</h1>
             <div className="mt-2 text-sm font-semibold leading-6 text-slate-600">{t('fanta_builder_phase_label')} {registrationOpen ? t('fanta_market_metric') : t('fanta_closed')} - {activeTournamentName}</div>
           </div>
-          <button type="button" onClick={() => setStep('info')} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-700 shadow-sm hover:bg-slate-50 transition"><ArrowLeft className="h-4 w-4" />{t('fanta_back_to_fanta')}</button>
+          <button type="button" onClick={() => setStep('name')} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-700 shadow-sm hover:bg-slate-50 transition"><ArrowLeft className="h-4 w-4" />{t('back')}</button>
         </div>
       </div>
 
@@ -416,7 +419,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                 ))}
                 {filteredTeams.length === 0 && (
                   <div className="rounded-[22px] border border-dashed border-slate-200 bg-white/60 px-4 py-8 text-center text-sm font-bold text-slate-500">
-                    {t('fanta_no_teams_avail')}
+                    {emptyListLabel}
                   </div>
                 )}
               </div>
@@ -434,7 +437,7 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                 ))}
                 {filteredPlayers.length === 0 && (
                   <div className="rounded-[22px] border border-dashed border-slate-200 bg-white/60 px-4 py-8 text-center text-sm font-bold text-slate-500 md:col-span-2">
-                    {t('fanta_no_players_avail')}
+                    {searchTerm.trim() && tournamentPlayers.length > 0 ? t('fanta_players_not_found') : t('fanta_no_players_avail')}
                   </div>
                 )}
               </div>
@@ -456,10 +459,10 @@ export const FantaTeamBuilder: React.FC<Props> = ({ onBack, onOpenRules, onOpenP
                 <div className="uppercase tracking-wider">{t('fanta_roster')}</div>
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2 text-center text-[10px] font-black uppercase tracking-wide">
+            <div aria-live="polite" aria-atomic="true" className="mt-4 grid grid-cols-3 gap-2 text-center text-[10px] font-black uppercase tracking-wide">
               <div className={`rounded-xl border px-2 py-2 ${selectedIds.length === 4 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>{selectedIds.length}/4 {t('fanta_shell_players_short')}</div>
-              <div className={`rounded-xl border px-2 py-2 ${captainId ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>{t('fanta_role_captain')}</div>
-              <div className={`rounded-xl border px-2 py-2 ${defenderIds.length === 2 ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>2 {t('fanta_role_defender')}</div>
+              <div className={`rounded-xl border px-2 py-2 ${captainId ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>{t('fanta_role_captain')} {captainId ? 1 : 0}/1</div>
+              <div className={`rounded-xl border px-2 py-2 ${defenderIds.length === 2 ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>{t('fanta_defenders')} {defenderIds.length}/2</div>
             </div>
             <button type="button" disabled={!rosterRulesOk || isReadOnly} onClick={() => setStep('review')} className="mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-slate-900 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg transition hover:bg-slate-800 disabled:opacity-50 disabled:grayscale disabled:shadow-none">{t('fanta_go_to_review')} <ArrowRight className="h-4 w-4" /></button>
           </div>
