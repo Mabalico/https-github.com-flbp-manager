@@ -54,10 +54,14 @@ export const loadConfig = (overrides = {}) => {
       process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
     ).trim(),
     fullBackupIntervalMs: intFromEnv('FLBP_FULL_BACKUP_INTERVAL_MS', 1_800_000, 60_000, 86_400_000),
-    publicLiveIntervalMs: intFromEnv('FLBP_PUBLIC_LIVE_INTERVAL_MS', 15_000, 5_000, 300_000),
+    // The public site reads the live state about every two minutes, so sending
+    // it more often only spends Supabase Disk IO. Lower values, including the
+    // 15000 written in older .env files, are raised to this two-minute minimum.
+    publicLiveIntervalMs: intFromEnv('FLBP_PUBLIC_LIVE_INTERVAL_MS', 120_000, 120_000, 600_000),
     supabaseRequestTimeoutMs: intFromEnv('FLBP_SUPABASE_REQUEST_TIMEOUT_MS', 15_000, 5_000, 120_000),
     supabaseTransitionTimeoutMs: intFromEnv('FLBP_SUPABASE_TRANSITION_TIMEOUT_MS', 60_000, 10_000, 300_000),
-    outboxFlushIntervalMs: intFromEnv('FLBP_OUTBOX_FLUSH_INTERVAL_MS', 15_000, 1_000, 300_000),
+    // Same two-minute minimum for the journal; a full batch is still sent at once.
+    outboxFlushIntervalMs: intFromEnv('FLBP_OUTBOX_FLUSH_INTERVAL_MS', 120_000, 120_000, 600_000),
     outboxBatchMaxOperations: intFromEnv('FLBP_OUTBOX_BATCH_MAX_OPERATIONS', 25, 1, 100),
     outboxBatchMaxBytes: intFromEnv('FLBP_OUTBOX_BATCH_MAX_BYTES', 524_288, 16_384, 5_242_880),
     heartbeatIntervalMs: intFromEnv('FLBP_HEARTBEAT_INTERVAL_MS', 15_000, 5_000, 120_000),

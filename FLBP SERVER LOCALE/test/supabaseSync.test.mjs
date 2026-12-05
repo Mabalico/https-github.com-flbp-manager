@@ -181,6 +181,52 @@ test('ordinary commits wait for the configured batching window', () => withSync(
   sync.cancelScheduledOutboxSync();
 }));
 
+test('ordinary outbox uploads keep the configured interval, a full batch leaves at once', () => withSync(async ({ store, sync }) => {
+  sync.config.outboxFlushIntervalMs = 300;
+  sync.config.outboxBatchMaxOperations = 3;
+  const uploads = [];
+  sync.rpc = async (_name, body) => {
+    uploads.push(body.p_operations.map((operation) => operation.operation_id));
+    return { ok: true, confirmed: body.p_operations.length, inserted: body.p_operations.length };
+  };
+  store.commitSnapshot({ ...stateAt('Ritmo v2'), operationId: 'pace-v2', baseVersion: 1 });
+  await sync.flushOutboxNow();
+  assert.deepEqual(uploads, [['pace-v2']]);
+
+  store.commitSnapshot({ ...stateAt('Ritmo v3'), operationId: 'pace-v3', baseVersion: 2 });
+  assert.equal(sync.scheduleOutboxSync(), null);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  assert.equal(uploads.length, 1, 'an ordinary commit waits for the interval since the last upload');
+
+  store.commitSnapshot({ ...stateAt('Ritmo v4'), operationId: 'pace-v4', baseVersion: 3 });
+  store.commitSnapshot({ ...stateAt('Ritmo v5'), operationId: 'pace-v5', baseVersion: 4 });
+  await sync.scheduleOutboxSync();
+  assert.deepEqual(uploads.at(-1), ['pace-v3', 'pace-v4', 'pace-v5'], 'a full batch does not wait');
+  assert.equal(store.pendingOutboxCount(), 0);
+  sync.cancelScheduledOutboxSync();
+}));
+
+test('live publication waits the configured interval after the previous send', () => withSync(async ({ store, sync }) => {
+  sync.config.publicLiveIntervalMs = 300;
+  const published = [];
+  sync.rpc = async (name, input) => {
+    assert.equal(name, 'flbp_local_publish_live_data_plane');
+    published.push(input.p_version);
+    return { ok: true, updated_at: new Date().toISOString() };
+  };
+  store.commitSnapshot({ ...stateAt('Live v2'), operationId: 'live-pace-v2', baseVersion: 1 });
+  sync.scheduleLivePublish({ delayMs: 1 });
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.deepEqual(published, [2], 'the first change after a pause leaves almost at once');
+
+  store.commitSnapshot({ ...stateAt('Live v3'), operationId: 'live-pace-v3', baseVersion: 2 });
+  sync.scheduleLivePublish({ delayMs: 1 });
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  assert.deepEqual(published, [2], 'the next change waits for the interval');
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.deepEqual(published, [2, 3]);
+}));
+
 test('live publication uploads only the compact public projection', () => withSync(async ({ store, sync }) => {
   const current = store.getCurrent();
   store.commitSnapshot({

@@ -453,6 +453,10 @@ export const createLocalServer = (overrides = {}) => {
     if (!heartbeatTimer) heartbeatTimer = setInterval(() => void runBackgroundHeartbeat('[heartbeat]'), config.heartbeatIntervalMs);
     if (!backupTimer) backupTimer = setInterval(() => {
       if (store.isActive()) void (async () => {
+        // Nothing changed since the last verified copy: do not rewrite the
+        // same state on Supabase every half hour while the PC sits idle.
+        const version = Number(store.getCurrentMetadata()?.version || 0);
+        if (version <= backedUpVersion() && store.pendingOutboxCount() === 0) return;
         const cloudBackup = await sync.backupSnapshot();
         const secondary = await replicateAfterWrite(store.getCurrent()?.version);
         if (cloudBackup?.backedUp && cloudBackup?.verified && store.pendingOutboxCount() === 0 && (!config.requireSecondaryBackup || secondary?.backedUp)) {
@@ -461,8 +465,10 @@ export const createLocalServer = (overrides = {}) => {
         }
       })().catch((error) => console.error('[backup]', error.message));
     }, config.fullBackupIntervalMs);
+    // Catch-up for a publication that failed. It goes through the same pacing
+    // as the commits, so the public row is written at most once per interval.
     if (!publicLiveTimer) publicLiveTimer = setInterval(() => {
-      if (store.isActive()) void sync.publishLiveSnapshot().catch((error) => console.error('[public-live]', error.message));
+      if (store.isActive()) sync.scheduleLivePublish();
     }, config.publicLiveIntervalMs);
     if (!secondaryBackupTimer && config.secondaryBackupDir) secondaryBackupTimer = setInterval(() => {
       void ensureSecondaryBackup().catch((error) => console.error('[secondary-backup]', error.message));
