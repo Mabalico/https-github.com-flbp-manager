@@ -4,7 +4,7 @@ import { useTranslation } from '../../App';
 import { fantaRealPlayerKey, fetchFantaPlayerStandings, fetchFantaStandings, fetchUserFantaTeam, invalidateFantaConfigCache } from '../../services/fantabeerpong/fantaSupabaseService';
 import { FANTA_APP_CHANGE_EVENT, readPlayerPresenceSnapshot } from '../../services/playerAppService';
 import type { FantaGeneralStandingsRow, FantaPlayersStandingsRow } from '../../services/fantabeerpong/types';
-import { panelClass } from './_shared';
+import { panelClass, useFantaPreTournament } from './_shared';
 
 interface Props {
   onOpenMyTeam: () => void;
@@ -35,6 +35,7 @@ export const FantaPlayersStandingsSection: React.FC<Props> = ({ onOpenMyTeam, on
   const [sortField, setSortField] = React.useState<SortField>('fantasyPoints');
   const [session] = React.useState(readPlayerPresenceSnapshot());
   const [reloadKey, setReloadKey] = React.useState(0);
+  const isPreTournament = useFantaPreTournament(reloadKey);
 
   React.useEffect(() => {
     const refresh = () => {
@@ -155,7 +156,7 @@ export const FantaPlayersStandingsSection: React.FC<Props> = ({ onOpenMyTeam, on
       <div className="rounded-[26px] border border-slate-200 bg-gradient-to-r from-slate-50 to-white p-5 shadow-sm md:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700"><Users className="h-3.5 w-3.5" />{t('fanta_standings_edition_live')}</div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-beer-100 bg-beer-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-beer-700"><Users className="h-3.5 w-3.5" />{t(isPreTournament ? 'fanta_standings_edition_pretournament' : 'fanta_standings_edition_live')}</div>
             <div className="mt-3 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{t('fanta_players_title')}</div>
             <div className="mt-2 text-sm font-semibold leading-6 text-slate-600">{t('fanta_players_subtitle')}</div>
           </div>

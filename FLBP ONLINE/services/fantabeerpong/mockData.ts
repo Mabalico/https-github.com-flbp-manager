@@ -104,7 +104,7 @@ export const FANTA_PLAYERS_STANDINGS_MOCK: FantaPlayersStandingsData = {
 
 export const FANTA_RULES_MOCK: FantaRulesData = {
   title: 'Regole essenziali della modalità Fanta',
-  intro: "Punteggi, vincoli della rosa, bonus e chiarimenti più utili senza cambiare lo stile semplice e mobile-first dell'app.",
+  intro: 'Punteggi, vincoli della rosa, bonus e risposte alle domande più frequenti.',
   scoringRows: [
     { id: 'score_goal', label: 'Canestro', valueLabel: '+1 punto', helper: 'Ogni canestro segnato vale 1 punto Fanta.' },
     { id: 'score_blow', label: 'Soffio', valueLabel: '+2 punti', helper: 'Ogni soffio registrato genera 2 punti Fanta.' },

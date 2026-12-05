@@ -406,9 +406,17 @@ const TeamLine: React.FC<{
     </span>
   );
 
+  // A trophy instead of the written label: the text pill took so much of the
+  // row that even short champion names were cut in the final.
+  const championIconSize = Math.round(Math.max(12, textFontSize * 0.9));
   const champion = championLabel ? (
-    <span className="shrink-0 rounded-full bg-amber-300/20 px-1.5 py-0.5 font-black leading-none text-amber-100" style={{ fontSize: Math.max(9, textFontSize * 0.73) }}>
-      {championLabel}
+    <span
+      className="inline-flex shrink-0 items-center text-amber-300"
+      role="img"
+      aria-label={championLabel}
+      title={championLabel}
+    >
+      <Trophy aria-hidden="true" style={{ width: championIconSize, height: championIconSize }} />
     </span>
   ) : null;
 

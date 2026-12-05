@@ -1,4 +1,18 @@
 import React from 'react';
+import { fetchFantaConfig } from '../../services/fantabeerpong/fantaSupabaseService';
+
+/** Whether the Fanta is still in its pre-tournament phase; read again whenever reloadKey changes. */
+export const useFantaPreTournament = (reloadKey: number): boolean => {
+  const [isPreTournament, setIsPreTournament] = React.useState(false);
+  React.useEffect(() => {
+    let cancelled = false;
+    fetchFantaConfig()
+      .then((config) => { if (!cancelled) setIsPreTournament(Boolean(config?.isPreTournament)); })
+      .catch(() => { /* keep the live label when the config cannot be read */ });
+    return () => { cancelled = true; };
+  }, [reloadKey]);
+  return isPreTournament;
+};
 
 export const panelClass = 'rounded-[22px] border border-slate-200 bg-white p-4 shadow-sm md:rounded-[26px] md:p-6';
 export const sectionHeroClass = 'rounded-[24px] border border-slate-200 bg-gradient-to-r from-slate-50 to-white p-4 shadow-sm md:rounded-[30px] md:p-6';
