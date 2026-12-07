@@ -1318,7 +1318,7 @@ const makeAliasConflict = (name: string, yob?: number, index?: Map<string, Set<s
     // se esiste giÃ  lo stesso profilo (stesso PlayerKey), non Ã¨ un "anno diverso" â†’ nessun prompt
     if (set.has(resolved)) return null;
 
-    // stesso giocatore con o senza secondo nome (es. "Marsili Carlo" / "Marsili Carlo Narciso")
+    // stesso giocatore con o senza secondo nome (es. "Rossi Mario" / "Rossi Mario Luigi")
     const variantKeys = collectMiddleNameVariantKeys(profilesIndex, name);
     const candidates = Array.from(new Set([...set, ...variantKeys]))
         .filter(k => k !== resolved)

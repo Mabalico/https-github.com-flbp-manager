@@ -153,7 +153,7 @@ export const IntegrationsAliases: React.FC<DataTabProps & { targetPlayer?: Playe
             add(name, yobNum, 'Integrazioni: albo d\'oro');
         });
 
-        // Lo stesso giocatore con e senza secondo nome ("marsili carlo" / "marsili carlo narciso") va nello stesso gruppo.
+        // Lo stesso giocatore con e senza secondo nome ("rossi mario" / "rossi mario luigi") va nello stesso gruppo.
         const variantGroups = groupMiddleNameVariants(Array.from(map.keys()));
         const inVariantGroup = new Set(variantGroups.flat());
         const nameGroups = [

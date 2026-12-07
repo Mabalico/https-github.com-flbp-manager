@@ -62,7 +62,7 @@ export const splitCanonicalPlayerName = (fullName: string): { firstName: string;
 
 // True when one player name is the other followed by a space and more words,
 // i.e. the same name with and without a middle name:
-// "Marsili Carlo" / "Marsili Carlo Narciso". The shorter one needs at least
+// "Rossi Mario" / "Rossi Mario Luigi". The shorter one needs at least
 // two words; identical names are false.
 const isNormalizedMiddleNameVariant = (a: string, b: string): boolean => {
   const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
@@ -93,7 +93,7 @@ export const groupMiddleNameVariants = (names: string[]): string[][] => {
   let current: string[] = [];
   let base = '';
   sorted.forEach(({ name, text }) => {
-    // Sorted text puts "marsili carlo narciso" right after "marsili carlo".
+    // Sorted text puts "rossi mario luigi" right after "rossi mario".
     if (base && (text === base || text.startsWith(`${base} `))) {
       current.push(name);
       return;

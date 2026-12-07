@@ -86,7 +86,7 @@ export const IntegrationsScorers: React.FC<DataTabProps> = (props) => {
         // se esiste già lo stesso profilo, non è un conflitto "anno diverso"
         if (set.has(resolved)) return null;
 
-        // stesso giocatore con o senza secondo nome (es. "Marsili Carlo" / "Marsili Carlo Narciso")
+        // stesso giocatore con o senza secondo nome (es. "Rossi Mario" / "Rossi Mario Luigi")
         const variantKeys = collectMiddleNameVariantKeys(profilesIndex, name);
         const candidates = Array.from(new Set([...set, ...variantKeys]))
             .filter(k => k !== resolved)
