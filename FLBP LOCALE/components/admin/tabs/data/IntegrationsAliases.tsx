@@ -4,7 +4,7 @@ import type { PlayerProfileSnapshot } from '../../../../types';
 import { formatPlayerBirthIdentityLabel, pickPlayerIdentityValue } from '../../../../services/playerIdentity';
 import type { DataTabProps } from '../DataTab';
 import { getPlayerKey, getPlayerKeyLabel, resolvePlayerKey } from '../../../../services/storageService';
-import { normalizeNameLower } from '../../../../services/textUtils';
+import { groupMiddleNameVariants, normalizeNameLower } from '../../../../services/textUtils';
 import { mergeAliasIntoBirthdatedProfile } from '../../../../services/playerProfileAdmin';
 
 export const IntegrationsAliases: React.FC<DataTabProps & { targetPlayer?: PlayerProfileSnapshot; profiles: PlayerProfileSnapshot[] }> = ({
@@ -153,9 +153,17 @@ export const IntegrationsAliases: React.FC<DataTabProps & { targetPlayer?: Playe
             add(name, yobNum, 'Integrazioni: albo d\'oro');
         });
 
-        const groups = Array.from(map.entries())
-            .map(([norm, byKey]) => {
-                const profiles: ProfileRow[] = Array.from(byKey.values()).map(r => ({
+        // Lo stesso giocatore con e senza secondo nome ("marsili carlo" / "marsili carlo narciso") va nello stesso gruppo.
+        const variantGroups = groupMiddleNameVariants(Array.from(map.keys()));
+        const inVariantGroup = new Set(variantGroups.flat());
+        const nameGroups = [
+            ...Array.from(map.keys()).filter(norm => !inVariantGroup.has(norm)).map(norm => [norm]),
+            ...variantGroups,
+        ];
+
+        const groups = nameGroups
+            .map((names) => {
+                const profiles: ProfileRow[] = names.flatMap(name => Array.from(map.get(name)?.values() || [])).map(r => ({
                     key: r.key,
                     label: labelFromPlayerKey(r.key),
                     resolvedKey: r.resolvedKey,
@@ -165,7 +173,7 @@ export const IntegrationsAliases: React.FC<DataTabProps & { targetPlayer?: Playe
                 // conflitto = almeno 2 profili diversi (raw)
                 if (profiles.length < 2) return null;
                 const displayName = getPlayerKeyLabel(profiles[0].key).name;
-                return { norm, displayName, profiles };
+                return { norm: names.join(' / '), displayName, profiles };
             })
             .filter(Boolean) as { norm: string; displayName: string; profiles: ProfileRow[] }[];
 

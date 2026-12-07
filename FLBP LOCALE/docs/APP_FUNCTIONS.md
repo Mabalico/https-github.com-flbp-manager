@@ -8,6 +8,7 @@ Questo file descrive **cosa fa l’app e come lavora**, collegando ogni macro-fu
 ## Aggiornamento 2026-03-30
 
 - In Area Admin → Squadre l'inserimento manuale dei giocatori ora usa campi separati `Nome` / `Cognome`, ma continua a salvare internamente l'identita' canonica `Cognome Nome` per non rompere storico, classifiche e alias.
+- Il riconoscimento alias considera anche i nomi **con e senza secondo nome** (`isMiddleNameVariant` in `services/textUtils.ts`): il nome piu' corto (almeno due parole) deve coincidere con l'inizio di quello lungo, seguito da uno spazio (`Rossi Mario` / `Rossi Mario Luigi`). Vale per la finestra **Possibili omonimi** (squadre, import Excel, integrazioni marcatori) e per l'elenco dei conflitti in **Integrazioni → Alias**, senza nuovi elementi nell'interfaccia.
 - I template import/export che prima usavano un solo campo nome ora esportano `Nome` / `Cognome` separati e restano retrocompatibili in lettura con i file storici.
 - In `player_area` la registrazione preview continua a usare `email + password`, ma se l'utente compila gia' `Nome`, `Cognome` e `Data di nascita` questi dati vengono salvati subito nel profilo collegato.
 

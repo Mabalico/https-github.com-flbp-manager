@@ -8,7 +8,7 @@ import type { AliasConflict } from '../../modals/AliasModal';
 import type { IntegrationScorerEntry } from '../../../../types';
 
 import { getPlayerKey, getPlayerKeyLabel, resolvePlayerKey } from '../../../../services/storageService';
-import { buildCanonicalPlayerNameFromParts, normalizeCol, normalizeNameLower, splitCanonicalPlayerName } from '../../../../services/textUtils';
+import { buildCanonicalPlayerNameFromParts, collectMiddleNameVariantKeys, normalizeCol, normalizeNameLower, splitCanonicalPlayerName } from '../../../../services/textUtils';
 import { uuid } from '../../../../services/id';
 import { downloadBlob } from '../../../../services/adminDownloadUtils';
 import { decodeCsvText, detectCsvSeparator, parseCsvRows } from '../../../../services/adminCsvUtils';
@@ -80,13 +80,15 @@ export const IntegrationsScorers: React.FC<DataTabProps> = (props) => {
         // già integrato altrove
         if (resolved !== rawKey) return null;
 
-        const set = (index || buildProfilesIndex()).get(norm);
-        if (!set || set.size === 0) return null;
+        const profilesIndex = index || buildProfilesIndex();
+        const set = profilesIndex.get(norm) || new Set<string>();
 
         // se esiste già lo stesso profilo, non è un conflitto "anno diverso"
         if (set.has(resolved)) return null;
 
-        const candidates = Array.from(set)
+        // stesso giocatore con o senza secondo nome (es. "Marsili Carlo" / "Marsili Carlo Narciso")
+        const variantKeys = collectMiddleNameVariantKeys(profilesIndex, name);
+        const candidates = Array.from(new Set([...set, ...variantKeys]))
             .filter(k => k !== resolved)
             .map((k: any) => ({ key: String(k), label: labelFromPlayerKey(String(k)) }));
 

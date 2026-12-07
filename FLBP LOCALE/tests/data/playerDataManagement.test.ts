@@ -1,3 +1,5 @@
+import { buildPlayerRegistrationAliasSuggestions } from '../../services/playerAccountAliasSuggestions';
+import { collectMiddleNameVariantKeys, groupMiddleNameVariants, isMiddleNameVariant } from '../../services/textUtils';
 import { registerEditionManagementCases } from './editionManagementCases';
 import { registerStateConflictMergeCases } from './stateConflictMergeCases';
 import { archiveTournamentV2, buildTournamentAwards, coerceAppState, mergeIntoLiveTournamentTeams, syncArchivedHistoryToHallOfFame, syncTournamentAwardsToHallOfFame, type AppState } from '../../services/storageService';
@@ -776,6 +778,61 @@ defineCase('final group awards: the team that wins the final tie-break is the wi
   const { tournament, teams, matches, tieBreak } = buildTiedFinalGroupTournament();
   assertEqual(getAwardWinnerName(buildTournamentAwards(tournament, [...matches, tieBreak('finished', 'F2')], teams)), 'Team F2');
   assertEqual(getAwardWinnerName(buildTournamentAwards(tournament, [...matches, tieBreak('finished', 'F1')], teams)), 'Team F1');
+});
+
+defineCase('Middle-name variants are recognized when the text matches and only words are added after a space', () => {
+  [
+    ['Lumetti Ivo', 'Lumetti Ivo Saverio'],
+    ['Lumetti Ivo Saverio', 'Lumetti Ivo'],
+    ['lumetti  ivo', 'Lumetti Ivo Saverio'],
+  ].forEach(([left, right]) => assertOk(isMiddleNameVariant(left, right), `${left} / ${right} should match`));
+  [
+    ['Lumetti Ivo', 'Lumetti Ivo'],
+    ['Lumetti Ivo', 'Lumetti Ivano'],
+    ['Lumetti Ivo', 'Lumetti Ivonne Saverio'],
+    ['Lumetti Saverio', 'Lumetti Ivo Saverio'],
+    ['Lumetti Ivo', 'Lumetti Saverio Ivo'],
+    ['Ivo', 'Ivo Lumetti'],
+  ].forEach(([left, right]) => assertOk(!isMiddleNameVariant(left, right), `${left} / ${right} should not match`));
+
+  const index = new Map<string, Set<string>>([
+    ['lumetti ivo saverio', new Set(['lumetti_ivo_saverio_ND'])],
+    ['lumetti ivo', new Set(['lumetti_ivo_1998-01-01'])],
+    ['rossi mario', new Set(['rossi_mario_1998-01-01'])],
+  ]);
+  assertEqual(collectMiddleNameVariantKeys(index, 'Lumetti Ivo').join('|'), 'lumetti_ivo_saverio_ND');
+  assertEqual(collectMiddleNameVariantKeys(index, 'Lumetti Ivo Saverio').join('|'), 'lumetti_ivo_1998-01-01');
+  assertEqual(collectMiddleNameVariantKeys(index, 'Lumetti Saverio').length, 0);
+  assertEqual(collectMiddleNameVariantKeys(index, 'Rossi Mario').length, 0);
+
+  const groups = groupMiddleNameVariants(['lumetti ivo saverio', 'rossi mario', 'lumetti ivo', 'lumetti ivonne', 'lumetti saverio', 'bianchi luca']);
+  assertEqual(groups.length, 1);
+  assertEqual(groups[0].join('|'), 'lumetti ivo|lumetti ivo saverio');
+});
+
+defineCase('Alias suggestions include the same player with and without the second name', () => {
+  const state = coerceAppState({
+    tournamentHistory: [{
+      ...tournament,
+      teams: [
+        makeTeam('T1', 'Beer Killers', 'Lumetti Ivo Saverio', 1998, 'Bianchi Luca', 1999),
+        makeTeam('T2', 'Foam Masters', 'Verdi Paolo', 2001, 'Neri Gino', 2000),
+      ],
+      matches: [makeMatch('m1', 'T1', 'T2', [{ teamId: 'T1', playerName: 'Lumetti Ivo Saverio', canestri: 6, soffi: 2 }])],
+    }],
+  });
+  const suggest = (firstName: string, lastName: string, birthDate?: string) =>
+    buildPlayerRegistrationAliasSuggestions(state, { firstName, lastName, birthDate })
+      .filter((suggestion) => suggestion.candidateDisplayName === 'Lumetti Ivo Saverio');
+
+  const withoutBirthDate = suggest('Ivo', 'Lumetti');
+  assertEqual(withoutBirthDate.length, 1);
+  assertOk(withoutBirthDate[0].reasons.includes('close_name'));
+  const sameBirthDate = suggest('Ivo', 'Lumetti', '1998-01-01');
+  assertEqual(sameBirthDate.length, 1);
+  assertEqual(sameBirthDate[0].confidence, 'high');
+  assertEqual(suggest('Ivo', 'Lumetti', '1997-01-01').length, 0);
+  assertEqual(suggest('Ivano', 'Lumetti').length, 0);
 });
 
 registerEditionManagementCases(defineCase);

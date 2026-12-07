@@ -13,7 +13,7 @@ import { simulateMatchResult, simulateMultiMatchResult, simulateResultsOnlyMatch
 import { getMatchParticipantIds, formatMatchScoreLabel } from '../services/matchUtils';
 import { canPlayMatch, getUnplayedMatches, isByeMatch, isPlaceholderTeamId, pickMatchForCode } from '../services/matchUtils';
 import { compareTournamentMatches, isFinalGroup } from '../services/groupUtils';
-import { buildCanonicalPlayerNameFromParts, normalizeCol, normalizeNameLower, splitCanonicalPlayerName } from '../services/textUtils';
+import { buildCanonicalPlayerNameFromParts, collectMiddleNameVariantKeys, normalizeCol, normalizeNameLower, splitCanonicalPlayerName } from '../services/textUtils';
 import { TournamentBracket } from './TournamentBracket';
 import { loadImageProcessingService } from '../services/lazyImageProcessing';
 import { SUPABASE_AUTH_STATE_CHANGE_EVENT, archiveFantaTournamentEdition, cancelActivePlayerAppCallsForMatch, clearSupabaseSession, ensureFreshPlayerSupabaseSession, ensureSupabaseAdminAccess, exportFullDatabaseBackup, getConfiguredAdminEmail, getPlayerSupabaseSession, getRemoteBaseUpdatedAt, getSupabaseConfig, getSupabaseSession, hasFantaPretournamentTeams, hasPublicHallOfFameFinalAwards, isSameSupabaseAuthSession, isSupabaseAdminSessionExpired, isSupabaseSessionPastExpiry, promoteFantaPretournamentToTournament, pullAdminPlayerAccounts, pullAdminUserRoles, pullWorkspaceState, pushNormalizedFromState, pushPublicWorkspaceState, pushWorkspaceState, resetFantaConfigToPretournament, restoreFullDatabaseBackup, returnCancelledFantaLive, setPlayerSupabaseSession, setRemoteBaseUpdatedAt, setSupabaseSession, signInWithPassword, signOutCurrentSupabaseSessions, signOutSupabase, syncFantaPretournamentRosters } from '../services/supabaseRest';
@@ -1218,13 +1218,15 @@ const makeAliasConflict = (name: string, yob?: number, index?: Map<string, Set<s
     // giÃ  integrato altrove
     if (resolved !== rawKey) return null;
 
-    const set = (index || buildProfilesIndex()).get(norm);
-    if (!set || set.size === 0) return null;
+    const profilesIndex = index || buildProfilesIndex();
+    const set = profilesIndex.get(norm) || new Set<string>();
 
     // se esiste giÃ  lo stesso profilo (stesso PlayerKey), non Ã¨ un "anno diverso" â†’ nessun prompt
     if (set.has(resolved)) return null;
 
-    const candidates = Array.from(set)
+    // stesso giocatore con o senza secondo nome (es. "Marsili Carlo" / "Marsili Carlo Narciso")
+    const variantKeys = collectMiddleNameVariantKeys(profilesIndex, name);
+    const candidates = Array.from(new Set([...set, ...variantKeys]))
         .filter(k => k !== resolved)
         .map(k => ({ key: k, label: labelFromPlayerKey(k) }));
 
