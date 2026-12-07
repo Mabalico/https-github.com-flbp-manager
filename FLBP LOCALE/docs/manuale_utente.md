@@ -354,6 +354,7 @@ Sezione per consultare/modificare dati storici, archivi e integrazioni (es. hall
   - **Hall of Fame**: inserimento manuale titoli/premi.
   - **Marcatori**: import/elenco integrazioni marcatori (se previsto dalla UI).
   - **Alias giocatori**: merge e gestione nomi duplicati.
+    - Lo stesso giocatore scritto **con e senza secondo nome** (es. "Rossi Mario" e "Rossi Mario Luigi") viene riconosciuto come possibile alias: compare nello stesso gruppo dell'elenco conflitti e, quando inserisci o importi squadre e marcatori, la finestra **Possibili omonimi** propone il profilo già esistente. Il nome più corto deve coincidere con l'inizio di quello lungo, seguito da uno spazio. L'unione resta sempre una scelta dell'admin.
   - (Solo **TESTER**) può comparire un pannello **Backup & Sync (beta)** per diagnostica/migrazione dati: è facoltativo e non serve per l’operativo live.
 - Eventuali campi mancanti possono essere indicati come **ND** (Non Disponibile) quando previsto dalla logica dati.
 

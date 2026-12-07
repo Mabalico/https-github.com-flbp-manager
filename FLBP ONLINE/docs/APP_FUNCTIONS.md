@@ -39,6 +39,7 @@ Questo file descrive **cosa fa l’app e come lavora**, collegando ogni macro-fu
 ## Aggiornamento 2026-04-23
 
 - `player_area` ora segnala in modo persistente anche agli account gia' loggati le possibili corrispondenze con giocatori storici, usando la stessa logica alias gia' impiegata in registrazione.
+- Il riconoscimento alias considera anche i nomi **con e senza secondo nome** (`isMiddleNameVariant` in `services/textUtils.ts`): il nome piu' corto (almeno due parole) deve coincidere con l'inizio di quello lungo, seguito da uno spazio (`Rossi Mario` / `Rossi Mario Luigi`). Vale per la finestra **Possibili omonimi** (squadre, import Excel, integrazioni marcatori) e per l'elenco dei conflitti in **Integrazioni → Alias**, senza nuovi elementi nell'interfaccia.
 - Il prompt alias lato account supporta selezione multipla: l'utente puo' inviare una o piu' segnalazioni di merge agli admin oppure marcare le corrispondenze come `non sono io`, senza dover ripetere la stessa risposta a ogni accesso.
 - In **Gestione dati → Account giocatori**, ogni gruppo mostra i conteggi di alias storici distinti, account da integrare e segnalazioni pendenti. **Da verificare** include tutte e tre le categorie. **Segnalazioni** filtra le richieste inviate dai giocatori.
 - **Integra account** allinea nome, data e chiave giocatore alla chiave storica risolta dell’account principale. I profili live e anteprima collegati allo stesso giocatore compaiono in un’unica voce. L’esito appare dopo il salvataggio.
