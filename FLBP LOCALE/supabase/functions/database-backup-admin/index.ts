@@ -12,6 +12,25 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 });
 const normalizeText = (value: unknown) => String(value ?? '').trim();
 
+// Secret API key (sb_secret_...) for server-side calls. FLBP_SUPABASE_SECRET_KEY,
+// when set as a function secret, wins; otherwise use the keys Supabase provides
+// as a JSON object keyed by name (SUPABASE_SECRET_KEYS): "default", or the only one.
+const readSecretKey = () => {
+  const explicit = normalizeText(Deno.env.get('FLBP_SUPABASE_SECRET_KEY'));
+  if (explicit) return explicit;
+  try {
+    const keys = JSON.parse(normalizeText(Deno.env.get('SUPABASE_SECRET_KEYS')) || '{}');
+    if (!keys || typeof keys !== 'object' || Array.isArray(keys)) return '';
+    const byName = keys as Record<string, unknown>;
+    const named = normalizeText(byName['default']);
+    if (named) return named;
+    const values = Object.values(byName).map((value) => normalizeText(value)).filter(Boolean);
+    return values.length === 1 ? values[0] ?? '' : '';
+  } catch {
+    return '';
+  }
+};
+
 const ensureAdminUser = async (req: Request, adminClient: SupabaseClient) => {
   const token = normalizeText(req.headers.get('Authorization')).replace(/^Bearer\s+/i, '').trim();
   if (!token) throw json(401, { ok: false, restoreNotCommitted: true, reason: 'Admin session invalid or expired.' });
@@ -28,9 +47,11 @@ serve(async (req) => {
   if (req.method !== 'POST') return json(405, { ok: false, reason: 'Method not allowed.' });
   try {
     const supabaseUrl = normalizeText(Deno.env.get('SUPABASE_URL'));
-    const serviceKey = normalizeText(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
-    if (!supabaseUrl || !serviceKey) throw new Error('Missing Supabase Edge Function environment.');
-    const adminClient = createClient(supabaseUrl, serviceKey, {
+    const secretKey = readSecretKey();
+    if (!supabaseUrl || !secretKey) {
+      throw new Error('Missing Supabase Edge Function environment. Configure SUPABASE_SECRET_KEYS or FLBP_SUPABASE_SECRET_KEY.');
+    }
+    const adminClient = createClient(supabaseUrl, secretKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     // Identity comes exclusively from the verified session, never the request body.

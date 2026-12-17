@@ -18,8 +18,7 @@ const targets = sourceArg > 0
 
 const env = {
   SUPABASE_URL: 'https://fixture.invalid',
-  SUPABASE_ANON_KEY: 'fixture-anon',
-  SUPABASE_SERVICE_ROLE_KEY: 'fixture-service',
+  SUPABASE_SECRET_KEYS: JSON.stringify({ default: 'fixture-secret' }),
   FCM_PROJECT_ID: 'fixture-project',
   FCM_CLIENT_EMAIL: 'fixture@fixture.invalid',
   FCM_PRIVATE_KEY: 'fixture-key',
@@ -27,7 +26,7 @@ const env = {
 const denied = 'Referee access required for this live tournament.';
 
 const createWorld = (scenario = {}) => {
-  const log = { rpc: [], tables: [], getUser: [], fetch: [] };
+  const log = { rpc: [], tables: [], getUser: [], fetch: [], clientKeys: [] };
   const call = {
     id: 'call-1', workspace_id: 'ws-from-row', tournament_id: 't1', team_id: 'team-a', team_name: 'Squadra A',
     target_user_id: 'user-1', target_player_id: 'player-1', target_player_name: 'Rossi Mario', status: 'cancelled',
@@ -90,7 +89,9 @@ const loadEdgeFunction = (file) => {
   }
   const modules = {
     'https://deno.land/std@0.224.0/http/server.ts': { serve: (fn) => { handler = fn; } },
-    'https://esm.sh/@supabase/supabase-js@2.57.4': { createClient: () => world.client },
+    'https://esm.sh/@supabase/supabase-js@2.57.4': {
+      createClient: (_url, key) => { world.log.clientKeys.push(key); return world.client; },
+    },
     'https://esm.sh/jose@5.9.6': { SignJWT, importPKCS8: async () => ({}) },
   };
   const javascript = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
@@ -131,11 +132,38 @@ const assertNoDispatch = (log) => {
   assert.deepEqual(log.fetch, [], 'a rejected referee must not reach FCM/APNs');
 };
 
+// Runs fn with some Deno.env values replaced (undefined removes one), then restores them.
+const withEnv = async (overrides, fn) => {
+  const saved = Object.fromEntries(Object.keys(overrides).map((name) => [name, env[name]]));
+  const apply = (values) => Object.entries(values).forEach(([name, value]) => {
+    if (value === undefined) delete env[name]; else env[name] = value;
+  });
+  apply(overrides);
+  try { return await fn(); } finally { apply(saved); }
+};
+
 let passed = 0;
 const check = async (label, run) => { await run(); passed++; console.log(`PASS: ${label}`); };
 
 for (const [edition, file] of targets) {
   const run = loadEdgeFunction(file);
+
+  await check(`${edition}: the server-side client uses a new secret key, never the legacy service_role key`, async () => {
+    const keysUsed = (overrides) => withEnv(overrides, async () => {
+      const result = await run({ rpc: credentialsOk }, refereeCancel);
+      return { status: result.status, keys: [...new Set(result.log.clientKeys)] };
+    });
+    assert.deepEqual(await keysUsed({}), { status: 200, keys: ['fixture-secret'] }, 'the key named "default"');
+    assert.deepEqual(await keysUsed({ SUPABASE_SECRET_KEYS: JSON.stringify({ 'server-pc': 'fixture-only' }) }),
+      { status: 200, keys: ['fixture-only'] }, 'with one key and no "default", that key is used');
+    assert.deepEqual(await keysUsed({ FLBP_SUPABASE_SECRET_KEY: 'fixture-explicit' }),
+      { status: 200, keys: ['fixture-explicit'] }, 'the explicit function secret wins');
+    assert.deepEqual(await keysUsed({ SUPABASE_SECRET_KEYS: undefined, SUPABASE_SERVICE_ROLE_KEY: 'fixture-legacy' }),
+      { status: 500, keys: [] }, 'with only the legacy key the function stops');
+    assert.deepEqual(await keysUsed({ SUPABASE_SECRET_KEYS: JSON.stringify({ a: 'fixture-a', b: 'fixture-b' }) }),
+      { status: 500, keys: [] }, 'two keys and no "default" are ambiguous: the function stops');
+    assert.deepEqual(await keysUsed({ SUPABASE_SECRET_KEYS: 'not json' }), { status: 500, keys: [] });
+  });
 
   await check(`${edition}: referee password goes through flbp_referee_check_credentials, never compared in the function`, async () => {
     const { status, body, log } = await run({ rpc: credentialsOk }, refereeCancel);

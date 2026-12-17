@@ -3,7 +3,7 @@ import { createClient, type User } from 'https://esm.sh/@supabase/supabase-js@2.
 
 type RuntimeEnv = {
   supabaseUrl: string;
-  supabaseServiceRoleKey: string;
+  supabaseSecretKey: string;
 };
 
 type MergeRequestStatus = 'pending' | 'resolved' | 'ignored';
@@ -37,19 +37,38 @@ const normalizeMergeRequestStatus = (value: unknown): MergeRequestStatus => {
   return normalized === 'resolved' || normalized === 'ignored' ? normalized : 'pending';
 };
 
+// Secret API key (sb_secret_...) for server-side calls. FLBP_SUPABASE_SECRET_KEY,
+// when set as a function secret, wins; otherwise use the keys Supabase provides
+// as a JSON object keyed by name (SUPABASE_SECRET_KEYS): "default", or the only one.
+const readSecretKey = () => {
+  const explicit = normalizeText(Deno.env.get('FLBP_SUPABASE_SECRET_KEY'));
+  if (explicit) return explicit;
+  try {
+    const keys = JSON.parse(normalizeText(Deno.env.get('SUPABASE_SECRET_KEYS')) || '{}');
+    if (!keys || typeof keys !== 'object' || Array.isArray(keys)) return '';
+    const byName = keys as Record<string, unknown>;
+    const named = normalizeText(byName['default']);
+    if (named) return named;
+    const values = Object.values(byName).map((value) => normalizeText(value)).filter(Boolean);
+    return values.length === 1 ? values[0] ?? '' : '';
+  } catch {
+    return '';
+  }
+};
+
 const getEnv = (): RuntimeEnv => ({
   supabaseUrl: normalizeText(Deno.env.get('SUPABASE_URL')),
-  supabaseServiceRoleKey: normalizeText(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')),
+  supabaseSecretKey: readSecretKey(),
 });
 
 const ensureBaseEnv = (env: RuntimeEnv) => {
-  if (!env.supabaseUrl || !env.supabaseServiceRoleKey) {
-    throw new Error('Missing Supabase Edge Function environment. Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+  if (!env.supabaseUrl || !env.supabaseSecretKey) {
+    throw new Error('Missing Supabase Edge Function environment. Configure SUPABASE_SECRET_KEYS or FLBP_SUPABASE_SECRET_KEY.');
   }
 };
 
 const createAdminClient = (env: RuntimeEnv) =>
-  createClient(env.supabaseUrl, env.supabaseServiceRoleKey, {
+  createClient(env.supabaseUrl, env.supabaseSecretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 

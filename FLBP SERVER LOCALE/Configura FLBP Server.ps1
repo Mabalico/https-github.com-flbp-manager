@@ -48,12 +48,15 @@ $randomBytes = New-Object byte[] 48
 $adminToken = [Convert]::ToBase64String($randomBytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
 
 $supabaseUrl = (Read-Host 'SUPABASE_URL (es. https://xxxx.supabase.co)').Trim()
-$secureServerKey = Read-Host 'SUPABASE_SECRET_KEY (consigliata; accetta anche la legacy service_role)' -AsSecureString
+$secureServerKey = Read-Host 'SUPABASE_SECRET_KEY (Secret key sb_secret_...)' -AsSecureString
 $serverKeyPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureServerKey)
 try {
     $serverKey = ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($serverKeyPtr)).Trim()
 } finally {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($serverKeyPtr)
+}
+if ($serverKey -and -not $serverKey.StartsWith('sb_secret_')) {
+    throw 'Usa la Secret key che inizia con sb_secret_ (Dashboard Supabase > Settings > API Keys): la vecchia chiave service_role non funziona.'
 }
 $publicUrl = ''
 $cloudflareOrigin = (Read-Host 'Origine della web app pubblica (opzionale, es. https://app.pages.dev)').Trim().TrimEnd('/')
