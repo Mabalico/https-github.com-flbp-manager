@@ -328,7 +328,7 @@ FILE DA ISPEZIONARE PRIMA
 - supabase/migrations/
 
 MIGRAZIONE RICHIESTA
-1. Rimuovere il gate locale `Giobotta@flbp` come meccanismo di accesso Admin.
+1. Rimuovere il gate locale `[codice rimosso]` come meccanismo di accesso Admin.
 2. Usare sessione Supabase reale come prerequisito di ingresso in Admin, se il repo reale lo rende sostenibile.
 3. Usare `public.admin_users` / `flbp_is_admin()` come controllo authorizzativo remoto.
 4. Mantenere separati:
@@ -579,7 +579,7 @@ Usa questo ordine se vuoi minimizzare quota e retry:
 # ALT-H1 — Verification/finalization per repo già migrato ad Admin solo-Supabase
 
 Usa questo prompt **solo** se `P0` conferma davvero che nel repository aperto:
-- non esiste più il gate locale `Giobotta@flbp` come accesso Admin normale;
+- non esiste più il gate locale `[codice rimosso]` come accesso Admin normale;
 - l’Admin entra solo con sessione Supabase reale;
 - `public.admin_users` / `flbp_is_admin()` sono già il modello corrente.
 
@@ -1291,7 +1291,7 @@ Prima di procedere verifica DAVVERO nel repo aperto questi punti e, se non coinc
 
 Contesto da preservare se confermato nel repo:
 1) Accesso Admin
-- accesso Admin interno all’app con codice locale `Giobotta@flbp`
+- accesso Admin interno all’app con codice locale `[codice rimosso]`
 - file chiave:
   - `components/AdminDashboard.tsx`
   - `services/adminLocalAuth.ts`
