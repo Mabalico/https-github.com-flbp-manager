@@ -1,6 +1,17 @@
 project_id = "flbp-online"
 
+# Each Edge Function checks the caller in its own code (Supabase Auth session,
+# admin membership or referee credentials, depending on the action), so the
+# gateway JWT check is off for all of them. Supabase requires this before a
+# project moves to asymmetric JWT signing keys.
+
+[functions.database-backup-admin]
+verify_jwt = false
+
 [functions.player-account-admin]
+verify_jwt = false
+
+[functions.player-alias-alert]
 verify_jwt = false
 
 [functions.player-call-push]

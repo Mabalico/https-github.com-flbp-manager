@@ -320,6 +320,11 @@ serve(async (req) => {
   const env = getEnv();
   try {
     ensureBaseEnv(env);
+    // The gateway JWT check is off (see supabase/config.toml): authenticate the
+    // caller before reading the request.
+    const adminClient = createAdminClient(env);
+    await ensureAdminUser(req, env, adminClient);
+
     const body = await req.json().catch(() => ({}));
     const bodyRecord = body as Record<string, unknown>;
     const workspaceId = normalizeText(bodyRecord.workspaceId);
@@ -330,9 +335,6 @@ serve(async (req) => {
     if (!workspaceId || !targetUserId || !candidatePlayerName) {
       return json(400, { ok: false, reason: 'Invalid alias-alert payload (workspaceId, targetUserId, candidatePlayerName required).' });
     }
-
-    const adminClient = createAdminClient(env);
-    await ensureAdminUser(req, env, adminClient);
 
     const devices = await fetchTargetDevices(adminClient, workspaceId, targetUserId);
     const readyDevices = devices.filter((device) =>

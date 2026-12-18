@@ -80,6 +80,7 @@ Uso:
 - su `main`, quando cambiano `supabase/functions/**`, esegue solo un'anteprima (elenco delle function locali e di quelle remote): non pubblica nulla
 - il deploy parte solo da avvio manuale (`confirm=RUN`), per `all` o per una singola function, dentro l'environment GitHub `production`
 - deploya le function con `supabase functions deploy ... --use-api`, con la CLI fissata a `2.122.1`
+- la verifica JWT del gateway è spenta per tutte le function (`verify_jwt = false` in `supabase/config.toml`): ciascuna controlla da sé chi la chiama (sessione Supabase Auth, `admin_users` o credenziali arbitro, secondo l'azione). Supabase lo richiede prima di passare alle chiavi di firma JWT asimmetriche. `npm run test:edge-auth` (da `FLBP ONLINE`) verifica che le function Admin respingano chi non è Admin prima di leggere la richiesta
 
 Secret richiesto:
 
