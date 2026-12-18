@@ -44,7 +44,14 @@ if (-not (Test-Path -LiteralPath $examplePath)) {
 }
 
 $randomBytes = New-Object byte[] 48
-[System.Security.Cryptography.RandomNumberGenerator]::Fill($randomBytes)
+# RandomNumberGenerator.Fill is missing in Windows PowerShell 5.1 (.NET Framework):
+# GetBytes on an instance works in both 5.1 and PowerShell 7.
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    $rng.GetBytes($randomBytes)
+} finally {
+    $rng.Dispose()
+}
 $adminToken = [Convert]::ToBase64String($randomBytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
 
 $supabaseUrl = (Read-Host 'SUPABASE_URL (es. https://xxxx.supabase.co)').Trim()
@@ -116,5 +123,5 @@ Set-FlbpRestrictedAcl -TargetPath $envPath -IsDirectory $false
 Set-FlbpRestrictedAcl -TargetPath $dataDir -IsDirectory $true
 if ($secondaryBackupDir) { Set-FlbpRestrictedAcl -TargetPath $secondaryBackupDir -IsDirectory $true }
 Write-Host ''
-Write-Host 'Configurazione creata. Token, database e backup sono accessibili soltanto all’utente corrente e SYSTEM.' -ForegroundColor Green
+Write-Host "Configurazione creata. Token, database e backup sono accessibili soltanto all'utente corrente e SYSTEM." -ForegroundColor Green
 Write-Host 'Avvia ora "Avvia FLBP Server.cmd".'

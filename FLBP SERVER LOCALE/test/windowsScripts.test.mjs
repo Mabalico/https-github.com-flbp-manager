@@ -48,3 +48,19 @@ test('the Windows shell permits only one Admin host process per PC', () => {
   assert.match(shell, /if \(!ownsSingleInstance\)[\s\S]{0,160}ActivateExistingInstance\(\)/);
   assert.match(shell, /browser\.Dispose\(\)/);
 });
+
+test('the server PowerShell scripts run in both Windows PowerShell 5.1 and PowerShell 7', () => {
+  const scriptsIn = (folder) => fs.readdirSync(folder)
+    .filter((name) => name.endsWith('.ps1'))
+    .map((name) => path.join(folder, name));
+  const scripts = [...scriptsIn(serverRoot), ...scriptsIn(path.join(serverRoot, 'windows-app'))];
+  assert.ok(scripts.length >= 10);
+
+  for (const file of scripts) {
+    const source = fs.readFileSync(file, 'utf8');
+    // RandomNumberGenerator.Fill does not exist in .NET Framework, which runs Windows PowerShell 5.1.
+    assert.doesNotMatch(source, /RandomNumberGenerator\]::Fill\(/, path.basename(file));
+    // PowerShell reads typographic quotes as string delimiters when it decodes the file as UTF-8.
+    assert.doesNotMatch(source, /[\u2018\u2019\u201C\u201D]/, path.basename(file));
+  }
+});
