@@ -44,16 +44,26 @@ if (-not (Test-Path -LiteralPath $examplePath)) {
 }
 
 $randomBytes = New-Object byte[] 48
-[System.Security.Cryptography.RandomNumberGenerator]::Fill($randomBytes)
+# RandomNumberGenerator.Fill is missing in Windows PowerShell 5.1 (.NET Framework):
+# GetBytes on an instance works in both 5.1 and PowerShell 7.
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    $rng.GetBytes($randomBytes)
+} finally {
+    $rng.Dispose()
+}
 $adminToken = [Convert]::ToBase64String($randomBytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
 
 $supabaseUrl = (Read-Host 'SUPABASE_URL (es. https://xxxx.supabase.co)').Trim()
-$secureServerKey = Read-Host 'SUPABASE_SECRET_KEY (consigliata; accetta anche la legacy service_role)' -AsSecureString
+$secureServerKey = Read-Host 'SUPABASE_SECRET_KEY (Secret key sb_secret_...)' -AsSecureString
 $serverKeyPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureServerKey)
 try {
     $serverKey = ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($serverKeyPtr)).Trim()
 } finally {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($serverKeyPtr)
+}
+if ($serverKey -and -not $serverKey.StartsWith('sb_secret_')) {
+    throw 'Usa la Secret key che inizia con sb_secret_ (Dashboard Supabase > Settings > API Keys): la vecchia chiave service_role non funziona.'
 }
 $publicUrl = ''
 $cloudflareOrigin = (Read-Host 'Origine della web app pubblica (opzionale, es. https://app.pages.dev)').Trim().TrimEnd('/')
@@ -113,5 +123,5 @@ Set-FlbpRestrictedAcl -TargetPath $envPath -IsDirectory $false
 Set-FlbpRestrictedAcl -TargetPath $dataDir -IsDirectory $true
 if ($secondaryBackupDir) { Set-FlbpRestrictedAcl -TargetPath $secondaryBackupDir -IsDirectory $true }
 Write-Host ''
-Write-Host 'Configurazione creata. Token, database e backup sono accessibili soltanto all’utente corrente e SYSTEM.' -ForegroundColor Green
+Write-Host "Configurazione creata. Token, database e backup sono accessibili soltanto all'utente corrente e SYSTEM." -ForegroundColor Green
 Write-Host 'Avvia ora "Avvia FLBP Server.cmd".'

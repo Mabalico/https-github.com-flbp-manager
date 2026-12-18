@@ -48,11 +48,9 @@ export const loadConfig = (overrides = {}) => {
     ]),
     publicUrl: String(process.env.FLBP_LOCAL_PUBLIC_URL || '').trim().replace(/\/$/, ''),
     supabaseUrl: String(process.env.SUPABASE_URL || '').trim().replace(/\/$/, ''),
-    // SUPABASE_SECRET_KEY is the current server-side key format. Keep the
-    // legacy variable as a rollout fallback for existing installations.
-    supabaseServiceRoleKey: String(
-      process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-    ).trim(),
+    // Only the secret API key (sb_secret_...) is read. The legacy
+    // SUPABASE_SERVICE_ROLE_KEY variable (a JWT key) is no longer used.
+    supabaseServiceRoleKey: String(process.env.SUPABASE_SECRET_KEY || '').trim(),
     fullBackupIntervalMs: intFromEnv('FLBP_FULL_BACKUP_INTERVAL_MS', 1_800_000, 60_000, 86_400_000),
     // The public site reads the live state about every two minutes, so sending
     // it more often only spends Supabase Disk IO. Lower values, including the
@@ -90,7 +88,10 @@ export const validateOperationalConfig = (config) => {
     errors.push('FLBP_LOCAL_ADMIN_TOKEN deve contenere almeno 32 caratteri.');
   }
   if (!!config.supabaseUrl !== !!config.supabaseServiceRoleKey) {
-    errors.push('SUPABASE_URL e SUPABASE_SECRET_KEY (o la legacy SUPABASE_SERVICE_ROLE_KEY) devono essere configurati insieme.');
+    errors.push('SUPABASE_URL e SUPABASE_SECRET_KEY devono essere configurati insieme.');
+  }
+  if (config.supabaseServiceRoleKey && !config.supabaseServiceRoleKey.startsWith('sb_secret_')) {
+    errors.push('SUPABASE_SECRET_KEY deve essere una Secret key sb_secret_...: la vecchia chiave service_role non è più accettata.');
   }
   if (config.secondaryBackupDir && path.resolve(config.secondaryBackupDir) === path.resolve(config.dataDir)) {
     errors.push('FLBP_SECONDARY_BACKUP_DIR deve essere diverso da FLBP_DATA_DIR e preferibilmente su un altro disco.');

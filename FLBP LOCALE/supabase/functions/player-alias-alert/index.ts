@@ -36,8 +36,7 @@ type PushDispatchStatus = {
 
 type RuntimeEnv = {
   supabaseUrl: string;
-  supabaseAnonKey: string;
-  supabaseServiceRoleKey: string;
+  supabaseSecretKey: string;
   fcmProjectId: string | null;
   fcmClientEmail: string | null;
   fcmPrivateKey: string | null;
@@ -63,10 +62,28 @@ const json = (status: number, body: unknown) =>
 const normalizeText = (value: unknown) => String(value ?? '').trim();
 const normalizePrivateKey = (value: string | null | undefined) => normalizeText(value).replace(/\\n/g, '\n');
 
+// Secret API key (sb_secret_...) for server-side calls. FLBP_SUPABASE_SECRET_KEY,
+// when set as a function secret, wins; otherwise use the keys Supabase provides
+// as a JSON object keyed by name (SUPABASE_SECRET_KEYS): "default", or the only one.
+const readSecretKey = () => {
+  const explicit = normalizeText(Deno.env.get('FLBP_SUPABASE_SECRET_KEY'));
+  if (explicit) return explicit;
+  try {
+    const keys = JSON.parse(normalizeText(Deno.env.get('SUPABASE_SECRET_KEYS')) || '{}');
+    if (!keys || typeof keys !== 'object' || Array.isArray(keys)) return '';
+    const byName = keys as Record<string, unknown>;
+    const named = normalizeText(byName['default']);
+    if (named) return named;
+    const values = Object.values(byName).map((value) => normalizeText(value)).filter(Boolean);
+    return values.length === 1 ? values[0] ?? '' : '';
+  } catch {
+    return '';
+  }
+};
+
 const getEnv = (): RuntimeEnv => ({
   supabaseUrl: normalizeText(Deno.env.get('SUPABASE_URL')),
-  supabaseAnonKey: normalizeText(Deno.env.get('SUPABASE_ANON_KEY')),
-  supabaseServiceRoleKey: normalizeText(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')),
+  supabaseSecretKey: readSecretKey(),
   fcmProjectId: normalizeText(Deno.env.get('FCM_PROJECT_ID')) || null,
   fcmClientEmail: normalizeText(Deno.env.get('FCM_CLIENT_EMAIL')) || null,
   fcmPrivateKey: normalizePrivateKey(Deno.env.get('FCM_PRIVATE_KEY')) || null,
@@ -78,8 +95,8 @@ const getEnv = (): RuntimeEnv => ({
 });
 
 const ensureBaseEnv = (env: RuntimeEnv) => {
-  if (!env.supabaseUrl || !env.supabaseAnonKey || !env.supabaseServiceRoleKey) {
-    throw new Error('Missing Supabase Edge Function environment.');
+  if (!env.supabaseUrl || !env.supabaseSecretKey) {
+    throw new Error('Missing Supabase Edge Function environment. Configure SUPABASE_SECRET_KEYS or FLBP_SUPABASE_SECRET_KEY.');
   }
 };
 
@@ -88,7 +105,7 @@ const readBearerToken = (req: Request) => {
   return authHeader.replace(/^Bearer\s+/i, '').trim();
 };
 
-const createAdminClient = (env: RuntimeEnv) => createClient(env.supabaseUrl, env.supabaseServiceRoleKey, {
+const createAdminClient = (env: RuntimeEnv) => createClient(env.supabaseUrl, env.supabaseSecretKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
@@ -303,6 +320,11 @@ serve(async (req) => {
   const env = getEnv();
   try {
     ensureBaseEnv(env);
+    // The gateway JWT check is off (see supabase/config.toml): authenticate the
+    // caller before reading the request.
+    const adminClient = createAdminClient(env);
+    await ensureAdminUser(req, env, adminClient);
+
     const body = await req.json().catch(() => ({}));
     const bodyRecord = body as Record<string, unknown>;
     const workspaceId = normalizeText(bodyRecord.workspaceId);
@@ -313,9 +335,6 @@ serve(async (req) => {
     if (!workspaceId || !targetUserId || !candidatePlayerName) {
       return json(400, { ok: false, reason: 'Invalid alias-alert payload (workspaceId, targetUserId, candidatePlayerName required).' });
     }
-
-    const adminClient = createAdminClient(env);
-    await ensureAdminUser(req, env, adminClient);
 
     const devices = await fetchTargetDevices(adminClient, workspaceId, targetUserId);
     const readyDevices = devices.filter((device) =>

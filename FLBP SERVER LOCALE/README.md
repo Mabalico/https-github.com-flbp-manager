@@ -50,7 +50,7 @@ Le richieste con `Host` o URL malformati ricevono HTTP 400 senza interrompere il
 
 Per cambiare soltanto il disco USB/SSD senza rigenerare token o credenziali, eseguire `Configura backup secondario.cmd`, scegliere il nuovo volume e riavviare il server. La procedura aggiorna esclusivamente il percorso della replica e riapplica le ACL. Lanciata senza alcun disco collegato, rende facoltativa la replica già configurata (`FLBP_REQUIRE_SECONDARY_BACKUP=0`). Per renderla obbligatoria eseguire lo script PowerShell con `-Required`.
 
-La Secret key resta nel file locale `.env`, escluso da Git. Non va mai inserita in Cloudflare Pages o nel browser. È supportata anche la precedente `service_role`, ma per nuove installazioni usare una `sb_secret_...` dedicata al server locale.
+La Secret key resta nel file locale `.env`, escluso da Git. Non va mai inserita in Cloudflare Pages o nel browser. Serve una Secret key `sb_secret_...` dedicata al server locale: la vecchia `service_role` non è più accettata.
 
 ## App Windows
 

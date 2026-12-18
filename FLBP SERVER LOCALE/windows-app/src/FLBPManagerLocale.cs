@@ -454,14 +454,7 @@ namespace Flbp.ManagerLocale
                 else
                 {
                     args.Handled = true;
-                    try
-                    {
-                        Process.Start(new ProcessStartInfo(args.Uri) { UseShellExecute = true });
-                    }
-                    catch (Exception exception)
-                    {
-                        AppLog.Write(exception);
-                    }
+                    OpenExternalWebLink(args.Uri);
                 }
             };
 
@@ -546,6 +539,29 @@ namespace Flbp.ManagerLocale
             catch (Exception exception)
             {
                 AppLog.Write("Impossibile salvare l'ultima schermata locale: " + exception.Message);
+            }
+        }
+
+        // Links outside the local server open in the default browser, and only
+        // when they are ordinary http/https web addresses.
+        private static void OpenExternalWebLink(string value)
+        {
+            Uri uri;
+            if (!Uri.TryCreate(value, UriKind.Absolute, out uri) ||
+                !(string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+                  string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+            {
+                AppLog.Write("Link esterno ignorato: sono ammessi solo indirizzi http e https.");
+                return;
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+            }
+            catch (Exception exception)
+            {
+                AppLog.Write(exception);
             }
         }
 
